@@ -76,12 +76,17 @@ prescription:
 # --- US06 : inscription dans Eureka (la Gateway route via lb://prescription-service) ---
 eureka:
   client:
+    # DO06 : Eureka publie l'état réel (UP / DOWN) du service à la Gateway
+    healthcheck:
+      enabled: true
     service-url:
       defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/}
   instance:
     prefer-ip-address: true
     instance-id: ${spring.application.name}:${server.port}
 
+# --- DO06 : health checks et supervision (Spring Boot Actuator) ---
+# Seuls health et info sont exposés : pas d'env, de heapdump ni de configprops (fuite de secrets).
 management:
   endpoints:
     web:
@@ -89,8 +94,24 @@ management:
         include: health,info
   endpoint:
     health:
+      # Le détail (base, disque...) n'est jamais montré publiquement : seulement UP / DOWN
+      show-details: never
+      # /actuator/health/liveness et /actuator/health/readiness
       probes:
         enabled: true
+      group:
+        readiness:
+          # Prêt seulement si la base répond (utilisé par le healthcheck docker compose)
+          include: readinessState,db
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: ${spring.application.name}
+    description: Envoi et lecture des ordonnances par IA, rapprochement avec le catalogue
+    version: '@project.version@'
 
 springdoc:
   swagger-ui:

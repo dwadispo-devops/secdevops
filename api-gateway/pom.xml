@@ -32,6 +32,11 @@
 		<spring-cloud.version>2025.1.3</spring-cloud.version>
 	</properties>
 	<dependencies>
+		<!-- DO06 : health checks et supervision (Spring Boot Actuator) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
         <!-- TS07 : page Swagger unique de tous les services -->
         <dependency>
             <groupId>org.springdoc</groupId>
