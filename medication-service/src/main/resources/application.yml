@@ -32,6 +32,8 @@ spring:
 server:
   port: ${SERVER_PORT:8083}
 
+# --- DO06 : health checks et supervision (Spring Boot Actuator) ---
+# Seuls health et info sont exposés : pas d'env, de heapdump ni de configprops (fuite de secrets).
 management:
   endpoints:
     web:
@@ -39,9 +41,24 @@ management:
         include: health,info
   endpoint:
     health:
-      show-details: when-authorized
+      # Le détail (base, disque...) n'est jamais montré publiquement : seulement UP / DOWN
+      show-details: never
+      # /actuator/health/liveness et /actuator/health/readiness
       probes:
         enabled: true
+      group:
+        readiness:
+          # Prêt seulement si la base répond (utilisé par le healthcheck docker compose)
+          include: readinessState,db
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: ${spring.application.name}
+    description: Catalogue CNOPS, recherche, génériques, prix et remboursement
+    version: '@project.version@'
 
 springdoc:
   swagger-ui:
