@@ -22,7 +22,8 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       MEDICATION_SERVICE_URL: http://medication-service:8083
     depends_on:
-      - eureka-server
+      eureka-server:
+        condition: service_healthy
     restart: unless-stopped
 
   # =========================
@@ -55,7 +56,9 @@ services:
       auth-db:
         condition: service_healthy
       eureka-server:
-        condition: service_started
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
     environment:
       COMPTES_KAFKA_ENABLED: "true"
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
@@ -99,7 +102,9 @@ services:
       pharmacy-db:
         condition: service_healthy
       eureka-server:
-        condition: service_started
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
     environment:
       STOCK_KAFKA_ENABLED: "true"
       COMPTES_KAFKA_ENABLED: "true"
@@ -159,7 +164,9 @@ services:
       medication-service:
         condition: service_started
       eureka-server:
-        condition: service_started
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
     environment:
       COMPTES_KAFKA_ENABLED: "true"
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
