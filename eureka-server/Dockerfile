@@ -9,5 +9,11 @@ RUN mvn clean package -DskipTests
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
+
 EXPOSE 8761
+
+# Vérifier que le serveur Eureka répond correctement
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD curl -fsS http://localhost:8761/actuator/health || exit 1
+
 ENTRYPOINT ["java", "-jar", "app.jar"]
