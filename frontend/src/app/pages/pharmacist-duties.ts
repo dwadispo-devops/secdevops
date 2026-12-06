@@ -138,8 +138,8 @@ import { MyDuty, MyDutyService, MyPharmacy } from '../services/my-duty.service';
     :host {
       display: block;
       min-height: 100%;
-      background: #F4F7FB;
-      color: #1B2A41;
+      background: #f5f7f4;
+      color: #20382d;
     }
 
     .duties-page {
@@ -159,7 +159,7 @@ import { MyDuty, MyDutyService, MyPharmacy } from '../services/my-duty.service';
       min-height: 205px;
       padding: 34px 42px;
       border-radius: 20px;
-      background: linear-gradient(120deg, #071B3D, #123A68);
+      background: linear-gradient(120deg, #123c2d, #20533d);
       color: #fff;
     }
 
@@ -177,15 +177,15 @@ import { MyDuty, MyDutyService, MyPharmacy } from '../services/my-duty.service';
 
     .header-content { position: relative; z-index: 1; max-width: 700px; }
     .eyebrow, .section-kicker {
-      color: #BBD7F5;
+      color: #d8bb7b;
       font-size: .72rem;
       font-weight: 800;
       letter-spacing: .13em;
     }
 
     .page-header h1 { margin: 10px 0; font-size: clamp(1.8rem, 4vw, 2.5rem); }
-    .page-header p { max-width: 620px; margin: 0 0 18px; color: #E6EEF8; line-height: 1.6; }
-    .back-link { color: #BBD7F5; font-size: .9rem; font-weight: 650; text-decoration: none; }
+    .page-header p { max-width: 620px; margin: 0 0 18px; color: #d9e6de; line-height: 1.6; }
+    .back-link { color: #e2c98e; font-size: .9rem; font-weight: 650; text-decoration: none; }
     .back-link:hover { text-decoration: underline; }
     .header-icon {
       position: relative;
@@ -194,16 +194,16 @@ import { MyDuty, MyDutyService, MyPharmacy } from '../services/my-duty.service';
       place-items: center;
       width: 92px;
       height: 92px;
-      border: 1px solid rgba(187, 215, 245, .45);
+      border: 1px solid rgba(225, 198, 139, .45);
       border-radius: 24px;
-      color: #BBD7F5;
+      color: #e1c68b;
       font-size: 3.6rem;
       flex-shrink: 0;
     }
 
     .form-card, .periods-section {
       padding: 28px;
-      border: 1px solid #E1E8F0;
+      border: 1px solid #e5e9e3;
       border-radius: 18px;
       background: #fff;
       box-shadow: 0 5px 20px rgba(25, 55, 38, .045);
@@ -217,39 +217,39 @@ import { MyDuty, MyDutyService, MyPharmacy } from '../services/my-duty.service';
       margin-bottom: 24px;
     }
 
-    .section-heading h2 { margin: 7px 0 5px; color: #071B3D; font-size: 1.35rem; }
-    .section-heading p { margin: 0; color: #52647A; font-size: .9rem; }
+    .section-heading h2 { margin: 7px 0 5px; color: #193c2c; font-size: 1.35rem; }
+    .section-heading p { margin: 0; color: #78847b; font-size: .9rem; }
     .heading-icon {
       display: grid;
       place-items: center;
       width: 43px;
       height: 43px;
       border-radius: 13px;
-      background: #EAF1FA;
-      color: #1D4E89;
+      background: #f5f0e4;
+      color: #98773c;
       font-size: 1.6rem;
     }
 
     .duty-form { display: grid; gap: 20px; }
     .form-field { display: grid; gap: 8px; }
-    .form-field label { color: #233B5D; font-size: .88rem; font-weight: 700; }
-    .form-field label span { color: #63758B; font-weight: 400; }
+    .form-field label { color: #344c3e; font-size: .88rem; font-weight: 700; }
+    .form-field label span { color: #879087; font-weight: 400; }
 
     .form-field input, .form-field select {
       width: 100%;
       min-height: 48px;
       padding: 0 14px;
-      border: 1px solid #D9E2ED;
+      border: 1px solid #dce3dc;
       border-radius: 10px;
-      background: #F8FAFD;
-      color: #1B2A41;
+      background: #fbfcfa;
+      color: #253d30;
       font: inherit;
       outline: none;
     }
 
     .form-field input:focus, .form-field select:focus {
-      border-color: #3978B9;
-      box-shadow: 0 0 0 3px rgba(57, 120, 185, .12);
+      border-color: #397653;
+      box-shadow: 0 0 0 3px rgba(57, 118, 83, .12);
     }
 
     .date-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
@@ -259,10 +259,10 @@ import { MyDuty, MyDutyService, MyPharmacy } from '../services/my-duty.service';
       align-items: center;
       gap: 18px;
       padding-top: 18px;
-      border-top: 1px solid #E7EDF5;
+      border-top: 1px solid #edf0eb;
     }
 
-    .form-footer p { max-width: 490px; margin: 0; color: #52647A; font-size: .82rem; line-height: 1.5; }
+    .form-footer p { max-width: 490px; margin: 0; color: #7b867e; font-size: .82rem; line-height: 1.5; }
 
     button { font: inherit; cursor: pointer; }
     .form-footer button {
@@ -270,22 +270,22 @@ import { MyDuty, MyDutyService, MyPharmacy } from '../services/my-duty.service';
       padding: 0 22px;
       border: 0;
       border-radius: 10px;
-      background: #071B3D;
+      background: #1d5038;
       color: #fff;
       font-weight: 750;
       white-space: nowrap;
       transition: background .2s, transform .2s;
     }
 
-    .form-footer button:hover:not(:disabled) { background: #123A68; transform: translateY(-1px); }
+    .form-footer button:hover:not(:disabled) { background: #286747; transform: translateY(-1px); }
     button:disabled { opacity: .55; cursor: not-allowed; }
 
     .periods-heading { align-items: center; margin-bottom: 18px; }
     .count-badge {
       padding: 8px 12px;
       border-radius: 30px;
-      background: #EAF1FA;
-      color: #1D4E89;
+      background: #f5f0e4;
+      color: #856b37;
       font-size: .78rem;
       font-weight: 750;
       white-space: nowrap;
@@ -297,13 +297,13 @@ import { MyDuty, MyDutyService, MyPharmacy } from '../services/my-duty.service';
       align-items: center;
       gap: 16px;
       padding: 17px;
-      border: 1px solid #E3EAF3;
+      border: 1px solid #e9ede8;
       border-radius: 13px;
-      background: #FBFDFF;
+      background: #fdfefc;
       transition: border-color .2s, transform .2s;
     }
 
-    .duty-card:hover { border-color: #D4E2F2; transform: translateY(-1px); }
+    .duty-card:hover { border-color: #cbd9cc; transform: translateY(-1px); }
     .duty-symbol {
       display: grid;
       place-items: center;
@@ -311,14 +311,14 @@ import { MyDuty, MyDutyService, MyPharmacy } from '../services/my-duty.service';
       height: 44px;
       flex-shrink: 0;
       border-radius: 12px;
-      background: #EAF1FA;
-      color: #1D4E89;
+      background: #eaf2eb;
+      color: #286243;
       font-size: 1.35rem;
     }
 
     .duty-info { display: grid; gap: 5px; flex: 1; min-width: 0; }
-    .duty-info strong { color: #1B2A41; font-size: .96rem; }
-    .duty-dates { color: #52647A; font-size: .84rem; }
+    .duty-info strong { color: #254332; font-size: .96rem; }
+    .duty-dates { color: #77847a; font-size: .84rem; }
 
     .status {
       display: inline-flex;
@@ -332,9 +332,9 @@ import { MyDuty, MyDutyService, MyPharmacy } from '../services/my-duty.service';
     }
 
     .status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-    .status-active { background: #E8F4EC; color: #287344; }
-    .status-upcoming { background: #EAF1FA; color: #1D4E89; }
-    .status-finished { background: #EDF1F6; color: #63758B; }
+    .status-active { background: #e8f4eb; color: #287344; }
+    .status-upcoming { background: #f8f1df; color: #95732e; }
+    .status-finished { background: #eef0ef; color: #78817a; }
 
     .delete-button {
       padding: 9px 12px;
@@ -347,7 +347,7 @@ import { MyDuty, MyDutyService, MyPharmacy } from '../services/my-duty.service';
       white-space: nowrap;
     }
 
-    .delete-button:hover:not(:disabled) { background: #FFF3F1; border-color: #e5bcb5; }
+    .delete-button:hover:not(:disabled) { background: #fff3f1; border-color: #e5bcb5; }
 
     .empty-state, .empty-periods, .loading-state {
       padding: 38px 20px;
@@ -357,9 +357,9 @@ import { MyDuty, MyDutyService, MyPharmacy } from '../services/my-duty.service';
       text-align: center;
     }
 
-    .empty-icon { color: #3978B9; font-size: 2rem; }
-    .empty-state h2, .empty-periods h3 { margin: 10px 0 6px; color: #1B2A41; }
-    .empty-state p, .empty-periods p, .loading-state { color: #52647A; font-size: .9rem; }
+    .empty-icon { color: #a18a56; font-size: 2rem; }
+    .empty-state h2, .empty-periods h3 { margin: 10px 0 6px; color: #254332; }
+    .empty-state p, .empty-periods p, .loading-state { color: #7a867d; font-size: .9rem; }
 
     .alert {
       display: flex;
@@ -381,8 +381,8 @@ import { MyDuty, MyDutyService, MyPharmacy } from '../services/my-duty.service';
       padding: 16px 19px;
       border: 1px solid #eee5d2;
       border-radius: 12px;
-      background: #EFF5FC;
-      color: #345B86;
+      background: #faf7ef;
+      color: #806d45;
     }
 
     .page-note > span { font-size: 1.1rem; }

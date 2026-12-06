@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NotificationBellComponent } from './components/notification-bell';
 import { AuthService } from './services/auth.service';
@@ -15,15 +15,6 @@ export class App {
 
   protected readonly connected = this.auth.connected;
   protected readonly profile = this.auth.profile;
-  protected readonly openMenu = signal<string | null>(null);
-
-  protected toggleMenu(menu: string) {
-    this.openMenu.update(current => current === menu ? null : menu);
-  }
-
-  protected closeMenu() {
-    this.openMenu.set(null);
-  }
 
   constructor() {
     if (sessionStorage.getItem('access_token')) {
@@ -34,7 +25,6 @@ export class App {
   }
 
   protected logout() {
-    this.closeMenu();
     this.auth.clearSession();
     void this.router.navigateByUrl('/');
   }

@@ -1,7 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '../services/auth.service';
 
 @Component({
   selector: 'app-home',
+  imports: [RouterLink],
   template: `
     <main>
       <section class="maison-hero">
@@ -22,7 +25,21 @@ import { Component } from '@angular/core';
             vos médicaments simplement.
           </p>
 
+          <div class="maison-actions">
+            <a
+              class="maison-bouton maison-bouton--or"
+              [routerLink]="connected() ? '/scan' : '/connexion'"
+            >
+              Scanner mon ordonnance
+            </a>
 
+            <a
+              class="maison-bouton maison-bouton--contour"
+              [routerLink]="connected() ? '/garde' : '/connexion'"
+            >
+              Pharmacies de garde
+            </a>
+          </div>
         </div>
 
         <div class="maison-hero__image">
@@ -67,7 +84,21 @@ import { Component } from '@angular/core';
           des demandes de disponibilité.
         </p>
 
+        <div class="maison-actions">
+          <a
+            class="maison-bouton maison-bouton--sombre"
+            routerLink="/pharmacien/inscription"
+          >
+            Inscrire ma pharmacie
+          </a>
 
+          <a
+            class="maison-bouton maison-bouton--contour-sombre"
+            [routerLink]="connected() ? '/pharmacien/demandes' : '/pharmacien/connexion'"
+          >
+            Demandes reçues
+          </a>
+        </div>
       </section>
 
       <section class="maison-about">
@@ -84,8 +115,8 @@ import { Component } from '@angular/core';
   `,
   styles: [`
     .maison-hero {
-      background: #071B3D;
-      color: #FFFFFF;
+      background: #161516;
+      color: #f4eee0;
       text-align: center;
       padding: 4.5rem 1.5rem 0;
     }
@@ -100,7 +131,7 @@ import { Component } from '@angular/core';
       font-size: .8rem;
       letter-spacing: .28em;
       text-transform: uppercase;
-      color: #BBD7F5;
+      color: #b89b5e;
     }
 
     .maison-hero h1 {
@@ -112,7 +143,7 @@ import { Component } from '@angular/core';
 
     .maison-hero h1 em {
       font-style: italic;
-      color: #BBD7F5;
+      color: #d8be82;
     }
 
     .maison-filet {
@@ -128,7 +159,7 @@ import { Component } from '@angular/core';
       max-width: 650px;
       font-size: 1.05rem;
       line-height: 1.75;
-      color: #EAF3FC;
+      color: #d9d2c3;
     }
 
     .maison-actions {
@@ -158,13 +189,13 @@ import { Component } from '@angular/core';
     }
 
     .maison-bouton--or {
-      background: #BBD7F5;
-      color: #071B3D;
+      background: #c5a66a;
+      color: #171515;
     }
 
     .maison-bouton--contour {
-      border-color: #BBD7F5;
-      color: #FFFFFF;
+      border-color: #d8be82;
+      color: #f4eee0;
     }
 
     .maison-hero__image {
@@ -177,9 +208,9 @@ import { Component } from '@angular/core';
     .maison-hero__image img {
       display: block;
       width: 100%;
+      min-width: 900px;
       max-width: 1800px;
       height: auto;
-      object-fit: contain;
     }
 
     .maison-etapes {
@@ -197,18 +228,14 @@ import { Component } from '@angular/core';
     }
 
     .maison-numero {
-      display: inline-block;
-      color: #315B87;
-      font-size: 1rem;
-      font-weight: 700;
+      color: #b89b5e;
+      font-size: .9rem;
       letter-spacing: .2em;
-      text-shadow: 0 0 12px rgba(187, 215, 245, .7);
     }
 
     .maison-etapes h2 {
       margin: .8rem 0;
       font-size: 1.5rem;
-      color: #071B3D;
     }
 
     .maison-etapes article p {
@@ -218,8 +245,8 @@ import { Component } from '@angular/core';
 
     .maison-pro {
       padding: 4rem 1.5rem;
-      background: #EAF3FC;
-      color: #071B3D;
+      background: #e9e2d4;
+      color: #211f1c;
       text-align: center;
     }
 
@@ -232,21 +259,21 @@ import { Component } from '@angular/core';
       max-width: 650px;
       margin: 0 auto;
       line-height: 1.7;
-      color: #526A86;
+      color: #5d574d;
     }
 
     .maison-etiquette--claire {
-      color: #315B87;
+      color: #8c7040;
     }
 
     .maison-bouton--sombre {
-      background: #071B3D;
-      color: #FFFFFF;
+      background: #211f1c;
+      color: #f4eee0;
     }
 
     .maison-bouton--contour-sombre {
-      border-color: #526A86;
-      color: #071B3D;
+      border-color: #5d574d;
+      color: #211f1c;
     }
 
     .maison-about {
@@ -254,16 +281,6 @@ import { Component } from '@angular/core';
       margin: 0 auto;
       padding: 4.5rem 1.5rem;
       text-align: center;
-    }
-
-    .maison-about .maison-etiquette {
-      color: #315B87;
-      font-weight: 700;
-      text-shadow: 0 0 12px rgba(187, 215, 245, .5);
-    }
-
-    .maison-about h2 {
-      color: #071B3D;
     }
 
     .maison-about h2 {
@@ -289,6 +306,10 @@ import { Component } from '@angular/core';
         padding: 3rem 1.5rem;
       }
 
+      .maison-hero__image img {
+        min-width: 700px;
+      }
+
       .maison-actions {
         flex-direction: column;
       }
@@ -300,4 +321,7 @@ import { Component } from '@angular/core';
     }
   `],
 })
-export class HomePage {}
+export class HomePage {
+  private readonly auth = inject(AuthService);
+  protected readonly connected = this.auth.connected;
+}

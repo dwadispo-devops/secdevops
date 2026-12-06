@@ -1,8 +1,8 @@
 :host {
   display: block;
   min-height: 100%;
-  background: #F4F7FB;
-  color: #1B2A41;
+  background: #f5f7f8;
+  color: #26343b;
 }
 
 .dashboard {
@@ -24,19 +24,19 @@
 
   h1 {
     margin: .35rem 0;
-    color: var(--couleur-bandeau, #071B3D);
+    color: var(--couleur-bandeau, #173c35);
     font-size: clamp(1.8rem, 3vw, 2.4rem);
     font-weight: 750;
   }
 
   .intro {
     margin: 0;
-    color: #64748B;
+    color: #718087;
   }
 }
 
 .eyebrow {
-  color: #315D8A;
+  color: #a17b36;
   font-size: .72rem;
   font-weight: 750;
   letter-spacing: .12em;
@@ -56,12 +56,12 @@ button:disabled {
   padding: .8rem 1.1rem;
   border: 0;
   border-radius: 8px;
-  background: var(--couleur-bandeau, #071B3D);
+  background: var(--couleur-bandeau, #173c35);
   color: #fff;
   font-weight: 650;
 
   &:hover:not(:disabled) {
-    background: #123A68;
+    background: #24594e;
   }
 }
 
@@ -76,22 +76,22 @@ button:disabled {
     align-items: center;
     gap: .5rem;
     padding: .7rem 1rem;
-    border: 1px solid #D9E2ED;
+    border: 1px solid #e1e7e5;
     border-radius: 8px;
     background: #fff;
-    color: #1B3A5B;
+    color: #38564f;
     font-size: .9rem;
     font-weight: 650;
     text-decoration: none;
 
     span {
-      color: #315D8A;
+      color: #a17b36;
       font-size: 1.1rem;
     }
 
     &:hover {
-      border-color: #8FB5DF;
-      color: #315D8A;
+      border-color: #b99a5b;
+      color: #94702e;
     }
   }
 }
@@ -105,13 +105,13 @@ button:disabled {
 
   h2 {
     margin: .35rem 0;
-    color: #1B2A41;
+    color: #29483e;
     font-size: 1.25rem;
   }
 
   p {
     margin: .25rem 0;
-    color: #8493A5;
+    color: #82908a;
     font-size: .88rem;
   }
 }
@@ -126,10 +126,10 @@ button:disabled {
   display: grid;
   gap: .8rem;
   padding: 1.25rem;
-  border: 1px solid #E1E8F0;
+  border: 1px solid #e6ebe9;
   border-radius: 12px;
   background: #fff;
-  box-shadow: 0 3px 12px rgb(7 27 61 / 4%);
+  box-shadow: 0 3px 12px rgb(25 48 40 / 3%);
 
   .metric-top {
     display: flex;
@@ -139,7 +139,7 @@ button:disabled {
   }
 
   .metric-label {
-    color: #64748B;
+    color: #718079;
     font-size: .88rem;
     font-weight: 600;
   }
@@ -150,20 +150,20 @@ button:disabled {
     height: 38px;
     place-items: center;
     border-radius: 10px;
-    background: #EAF1F9;
-    color: #315D8A;
+    background: #edf3f1;
+    color: #315d51;
     font-size: 1.15rem;
     font-weight: 700;
   }
 
   strong {
-    color: #1B2A41;
+    color: #233a34;
     font-size: 2rem;
     line-height: 1;
   }
 
   small {
-    color: #8493A5;
+    color: #929c97;
     font-size: .78rem;
   }
 
@@ -193,7 +193,7 @@ button:disabled {
     align-items: center;
     gap: .9rem;
     padding: 1.15rem;
-    border: 1px solid #E1E8F0;
+    border: 1px solid #e6ebe9;
     border-radius: 10px;
     background: #fff;
   }
@@ -204,12 +204,12 @@ button:disabled {
   }
 
   article span:not(.summary-icon) {
-    color: #64748B;
+    color: #718079;
     font-size: .84rem;
   }
 
   strong {
-    color: #1B2A41;
+    color: #29483e;
     font-size: 1.5rem;
   }
 }
@@ -221,8 +221,8 @@ button:disabled {
   flex: 0 0 42px;
   place-items: center;
   border-radius: 10px;
-  background: #EAF1F9;
-  color: #315D8A;
+  background: #edf3f1;
+  color: #315d51;
   font-size: 1.2rem;
 }
 
@@ -239,14 +239,14 @@ button:disabled {
 .recent {
   margin-top: 2.5rem;
   padding: 1.35rem;
-  border: 1px solid #E1E8F0;
+  border: 1px solid #e6ebe9;
   border-radius: 12px;
   background: #fff;
-  box-shadow: 0 3px 12px rgb(7 27 61 / 4%);
+  box-shadow: 0 3px 12px rgb(25 48 40 / 3%);
 }
 
 .text-link {
-  color: #315D8A;
+  color: #94702e;
   font-size: .88rem;
   font-weight: 650;
   text-decoration: none;
@@ -264,20 +264,20 @@ table {
 
 th, td {
   padding: .95rem .8rem;
-  border-bottom: 1px solid #E7EDF5;
+  border-bottom: 1px solid #edf0ef;
   text-align: left;
   font-size: .86rem;
 }
 
 th {
-  background: #F4F7FB;
-  color: #64748B;
+  background: #f8faf9;
+  color: #718079;
   font-size: .78rem;
   font-weight: 700;
 }
 
 .pharmacy-name {
-  color: #1B2A41;
+  color: #29483e;
   font-weight: 650;
 }
 
@@ -285,12 +285,12 @@ th {
   max-width: 170px;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #8493A5;
+  color: #82908a;
   font-size: .8rem;
 }
 
 .price {
-  color: #1B2A41;
+  color: #29483e;
   font-weight: 650;
 }
 
@@ -298,8 +298,8 @@ th {
   display: inline-flex;
   padding: .32rem .65rem;
   border-radius: 20px;
-  background: #E7EDF5;
-  color: #52647A;
+  background: #edf0ef;
+  color: #596660;
   font-size: .75rem;
   font-weight: 700;
 
@@ -324,7 +324,7 @@ th {
   justify-items: center;
   gap: .6rem;
   padding: 2.5rem 1rem;
-  color: #64748B;
+  color: #7b8983;
   text-align: center;
 
   span {
@@ -333,7 +333,7 @@ th {
   }
 
   strong {
-    color: #334B68;
+    color: #42564e;
   }
 
   p {
