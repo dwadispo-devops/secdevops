@@ -1,10 +1,7 @@
-import { Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { AuthService } from '../services/auth.service';
+import { Component } from '@angular/core';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink],
   template: `
     <main>
       <section class="maison-hero">
@@ -25,21 +22,7 @@ import { AuthService } from '../services/auth.service';
             vos médicaments simplement.
           </p>
 
-          <div class="maison-actions">
-            <a
-              class="maison-bouton maison-bouton--or"
-              [routerLink]="connected() ? '/scan' : '/connexion'"
-            >
-              Scanner mon ordonnance
-            </a>
 
-            <a
-              class="maison-bouton maison-bouton--contour"
-              [routerLink]="connected() ? '/garde' : '/connexion'"
-            >
-              Pharmacies de garde
-            </a>
-          </div>
         </div>
 
         <div class="maison-hero__image">
@@ -84,21 +67,7 @@ import { AuthService } from '../services/auth.service';
           des demandes de disponibilité.
         </p>
 
-        <div class="maison-actions">
-          <a
-            class="maison-bouton maison-bouton--sombre"
-            routerLink="/pharmacien/inscription"
-          >
-            Inscrire ma pharmacie
-          </a>
 
-          <a
-            class="maison-bouton maison-bouton--contour-sombre"
-            [routerLink]="connected() ? '/pharmacien/demandes' : '/pharmacien/connexion'"
-          >
-            Demandes reçues
-          </a>
-        </div>
       </section>
 
       <section class="maison-about">
@@ -115,8 +84,8 @@ import { AuthService } from '../services/auth.service';
   `,
   styles: [`
     .maison-hero {
-      background: #161516;
-      color: #f4eee0;
+      background: #071B3D;
+      color: #FFFFFF;
       text-align: center;
       padding: 4.5rem 1.5rem 0;
     }
@@ -131,7 +100,7 @@ import { AuthService } from '../services/auth.service';
       font-size: .8rem;
       letter-spacing: .28em;
       text-transform: uppercase;
-      color: #b89b5e;
+      color: #BBD7F5;
     }
 
     .maison-hero h1 {
@@ -143,7 +112,7 @@ import { AuthService } from '../services/auth.service';
 
     .maison-hero h1 em {
       font-style: italic;
-      color: #d8be82;
+      color: #BBD7F5;
     }
 
     .maison-filet {
@@ -159,7 +128,7 @@ import { AuthService } from '../services/auth.service';
       max-width: 650px;
       font-size: 1.05rem;
       line-height: 1.75;
-      color: #d9d2c3;
+      color: #EAF3FC;
     }
 
     .maison-actions {
@@ -189,13 +158,13 @@ import { AuthService } from '../services/auth.service';
     }
 
     .maison-bouton--or {
-      background: #c5a66a;
-      color: #171515;
+      background: #BBD7F5;
+      color: #071B3D;
     }
 
     .maison-bouton--contour {
-      border-color: #d8be82;
-      color: #f4eee0;
+      border-color: #BBD7F5;
+      color: #FFFFFF;
     }
 
     .maison-hero__image {
@@ -208,9 +177,9 @@ import { AuthService } from '../services/auth.service';
     .maison-hero__image img {
       display: block;
       width: 100%;
-      min-width: 900px;
       max-width: 1800px;
       height: auto;
+      object-fit: contain;
     }
 
     .maison-etapes {
@@ -228,14 +197,18 @@ import { AuthService } from '../services/auth.service';
     }
 
     .maison-numero {
-      color: #b89b5e;
-      font-size: .9rem;
+      display: inline-block;
+      color: #315B87;
+      font-size: 1rem;
+      font-weight: 700;
       letter-spacing: .2em;
+      text-shadow: 0 0 12px rgba(187, 215, 245, .7);
     }
 
     .maison-etapes h2 {
       margin: .8rem 0;
       font-size: 1.5rem;
+      color: #071B3D;
     }
 
     .maison-etapes article p {
@@ -245,8 +218,8 @@ import { AuthService } from '../services/auth.service';
 
     .maison-pro {
       padding: 4rem 1.5rem;
-      background: #e9e2d4;
-      color: #211f1c;
+      background: #EAF3FC;
+      color: #071B3D;
       text-align: center;
     }
 
@@ -259,21 +232,21 @@ import { AuthService } from '../services/auth.service';
       max-width: 650px;
       margin: 0 auto;
       line-height: 1.7;
-      color: #5d574d;
+      color: #526A86;
     }
 
     .maison-etiquette--claire {
-      color: #8c7040;
+      color: #315B87;
     }
 
     .maison-bouton--sombre {
-      background: #211f1c;
-      color: #f4eee0;
+      background: #071B3D;
+      color: #FFFFFF;
     }
 
     .maison-bouton--contour-sombre {
-      border-color: #5d574d;
-      color: #211f1c;
+      border-color: #526A86;
+      color: #071B3D;
     }
 
     .maison-about {
@@ -281,6 +254,16 @@ import { AuthService } from '../services/auth.service';
       margin: 0 auto;
       padding: 4.5rem 1.5rem;
       text-align: center;
+    }
+
+    .maison-about .maison-etiquette {
+      color: #315B87;
+      font-weight: 700;
+      text-shadow: 0 0 12px rgba(187, 215, 245, .5);
+    }
+
+    .maison-about h2 {
+      color: #071B3D;
     }
 
     .maison-about h2 {
@@ -306,10 +289,6 @@ import { AuthService } from '../services/auth.service';
         padding: 3rem 1.5rem;
       }
 
-      .maison-hero__image img {
-        min-width: 700px;
-      }
-
       .maison-actions {
         flex-direction: column;
       }
@@ -321,7 +300,4 @@ import { AuthService } from '../services/auth.service';
     }
   `],
 })
-export class HomePage {
-  private readonly auth = inject(AuthService);
-  protected readonly connected = this.auth.connected;
-}
+export class HomePage {}

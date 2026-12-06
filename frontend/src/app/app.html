@@ -4,7 +4,8 @@
   </a>
 
   <nav aria-label="Navigation principale">
-    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Accueil</a>
+    <a routerLink="/" routerLinkActive="active"
+       [routerLinkActiveOptions]="{ exact: true }">Accueil</a>
 
     @if (!connected()) {
       <a routerLink="/connexion" routerLinkActive="active">Connexion</a>
@@ -12,29 +13,94 @@
     }
 
     @if (connected() && profile()?.role === 'PATIENT') {
-      <a routerLink="/scan" routerLinkActive="active">Scanner</a>
-      <a routerLink="/mes-ordonnances" routerLinkActive="active">Mes ordonnances</a>
+      <div class="nav-menu">
+        <button type="button"
+                class="nav-menu__trigger"
+                [class.active]="openMenu() === 'ordonnances'"
+                [attr.aria-expanded]="openMenu() === 'ordonnances'"
+                (click)="toggleMenu('ordonnances')">
+          Ordonnances <span class="nav-chevron">⌄</span>
+        </button>
+
+        @if (openMenu() === 'ordonnances') {
+          <div class="nav-menu__panel">
+            <a routerLink="/scan" (click)="closeMenu()">Scanner une ordonnance</a>
+            <a routerLink="/mes-ordonnances" (click)="closeMenu()">Mes ordonnances</a>
+          </div>
+        }
+      </div>
+
       <a routerLink="/pharmacies" routerLinkActive="active">Pharmacies</a>
-      <a routerLink="/garde" routerLinkActive="active">Gardes</a>
-      <a routerLink="/medicaments" routerLinkActive="active">Médicaments</a>
-      <a routerLink="/suivi-demande" routerLinkActive="active">Ma demande</a>
+
+      <div class="nav-menu">
+        <button type="button"
+                class="nav-menu__trigger"
+                [class.active]="openMenu() === 'plus'"
+                aria-label="Ouvrir le menu"
+                [attr.aria-expanded]="openMenu() === 'plus'"
+                (click)="toggleMenu('plus')">
+          <span class="nav-more" aria-hidden="true">⋮</span>
+        </button>
+
+        @if (openMenu() === 'plus') {
+          <div class="nav-menu__panel">
+            <a routerLink="/medicaments" (click)="closeMenu()">Médicaments</a>
+            <a routerLink="/suivi-demande" (click)="closeMenu()">Suivi de ma demande</a>
+            <a routerLink="/profil" (click)="closeMenu()">Mon profil</a>
+            <button type="button" (click)="logout()">Déconnexion</button>
+          </div>
+        }
+      </div>
     }
 
     @if (connected() && profile()?.role === 'PHARMACIEN') {
       <a routerLink="/pharmacien/dashboard" routerLinkActive="active">Tableau de bord</a>
       <a routerLink="/pharmacien/demandes" routerLinkActive="active">Demandes reçues</a>
-      <a routerLink="/pharmacien/gardes" routerLinkActive="active">Mes gardes</a>
+
+      <div class="nav-menu">
+        <button type="button"
+                class="nav-menu__trigger"
+                [class.active]="openMenu() === 'plus'"
+                aria-label="Ouvrir le menu"
+                [attr.aria-expanded]="openMenu() === 'plus'"
+                (click)="toggleMenu('plus')">
+          <span class="nav-more" aria-hidden="true">⋮</span>
+        </button>
+
+        @if (openMenu() === 'plus') {
+          <div class="nav-menu__panel">
+            <a routerLink="/pharmacien/gardes" (click)="closeMenu()">Mes gardes</a>
+            <a routerLink="/profil" (click)="closeMenu()">Mon profil</a>
+            <button type="button" (click)="logout()">Déconnexion</button>
+          </div>
+        }
+      </div>
     }
 
     @if (connected() && profile()?.role === 'ADMIN') {
       <a routerLink="/admin/pharmacies" routerLinkActive="active">Valider les pharmacies</a>
+
+      <div class="nav-menu">
+        <button type="button"
+                class="nav-menu__trigger"
+                [class.active]="openMenu() === 'plus'"
+                aria-label="Ouvrir le menu"
+                [attr.aria-expanded]="openMenu() === 'plus'"
+                (click)="toggleMenu('plus')">
+          <span class="nav-more" aria-hidden="true">⋮</span>
+        </button>
+
+        @if (openMenu() === 'plus') {
+          <div class="nav-menu__panel">
+            <a routerLink="/profil" (click)="closeMenu()">Mon profil</a>
+            <button type="button" (click)="logout()">Déconnexion</button>
+          </div>
+        }
+      </div>
     }
 
     @if (connected()) {
-      <a routerLink="/profil" routerLinkActive="active">Mon profil</a>
-      <a routerLink="/alertes" routerLinkActive="active">Mes alertes</a>
       <app-notification-bell />
-      <button type="button" (click)="logout()">Déconnexion</button>
     }
   </nav>
 </header>
