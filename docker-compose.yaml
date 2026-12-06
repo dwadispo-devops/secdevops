@@ -8,13 +8,6 @@ services:
     container_name: eureka-server
     ports:
       - "8761:8761"
-    # DO06 : sain seulement quand le service est prêt (et sa base joignable) : /actuator/health/readiness
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8761/actuator/health/readiness || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 40s
     restart: unless-stopped
 
   # =========================
@@ -29,15 +22,7 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       MEDICATION_SERVICE_URL: http://medication-service:8083
     depends_on:
-      eureka-server:
-        condition: service_healthy
-    # DO06 : sain seulement quand le service est prêt (et sa base joignable) : /actuator/health/readiness
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/actuator/health/readiness || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 60s
+      - eureka-server
     restart: unless-stopped
 
   # =========================
@@ -70,9 +55,7 @@ services:
       auth-db:
         condition: service_healthy
       eureka-server:
-        condition: service_healthy
-      kafka:
-        condition: service_healthy
+        condition: service_started
     environment:
       COMPTES_KAFKA_ENABLED: "true"
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
@@ -84,13 +67,6 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
     ports:
       - "8081:8081"
-    # DO06 : sain seulement quand le service est prêt (et sa base joignable) : /actuator/health/readiness
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8081/actuator/health/readiness || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 60s
     restart: unless-stopped
 
   # =========================
@@ -123,9 +99,7 @@ services:
       pharmacy-db:
         condition: service_healthy
       eureka-server:
-        condition: service_healthy
-      kafka:
-        condition: service_healthy
+        condition: service_started
     environment:
       STOCK_KAFKA_ENABLED: "true"
       COMPTES_KAFKA_ENABLED: "true"
@@ -151,13 +125,6 @@ services:
       - ./data/pharmacies-marrakech.geojson:/app/data/pharmacies-marrakech.geojson:ro
     ports:
       - "8082:8082"
-    # DO06 : sain seulement quand le service est prêt (et sa base joignable) : /actuator/health/readiness
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8082/actuator/health/readiness || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 90s
     restart: unless-stopped
 
   # =========================
@@ -189,13 +156,10 @@ services:
     depends_on:
       prescription-db:
         condition: service_healthy
-      # US07 : le rapprochement avec le catalogue a besoin de medication-service prêt
       medication-service:
-        condition: service_healthy
+        condition: service_started
       eureka-server:
-        condition: service_healthy
-      kafka:
-        condition: service_healthy
+        condition: service_started
     environment:
       COMPTES_KAFKA_ENABLED: "true"
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
@@ -209,13 +173,6 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
     ports:
       - "8085:8085"
-    # DO06 : sain seulement quand le service est prêt (et sa base joignable) : /actuator/health/readiness
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8085/actuator/health/readiness || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 60s
     restart: unless-stopped
 
   # =========================
@@ -255,13 +212,6 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
     ports:
       - "8083:8083"
-    # DO06 : sain seulement quand le service est prêt (et sa base joignable) : /actuator/health/readiness
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8083/actuator/health/readiness || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 60s
     restart: unless-stopped
 
   # =========================
