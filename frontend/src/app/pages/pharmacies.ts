@@ -261,7 +261,7 @@ export class PharmaciesPage implements AfterViewInit, OnDestroy {
           radius: pharmacy.isOnDuty ? 10 : 8,
           color: '#ffffff',
           weight: 2,
-          fillColor: pharmacy.isOnDuty ? '#b89b5e' : '#232323',
+          fillColor: pharmacy.isOnDuty ? '#315B87' : '#071B3D',
           fillOpacity: 1,
         },
       );
@@ -277,7 +277,7 @@ export class PharmaciesPage implements AfterViewInit, OnDestroy {
       if (pharmacy.isOnDuty) {
         const badge = document.createElement('strong');
         badge.textContent = 'De garde';
-        badge.style.color = '#7a5f2e';
+        badge.style.color = '#315B87';
         popup.append(badge);
       }
 
@@ -356,9 +356,9 @@ export class PharmaciesPage implements AfterViewInit, OnDestroy {
             [this.latitude, this.longitude],
             {
               radius: 9,
-              color: '#232323',
+              color: '#071B3D',
               weight: 4,
-              fillColor: '#faf6ee',
+              fillColor: '#D6E5F5',
               fillOpacity: 1,
             },
           )

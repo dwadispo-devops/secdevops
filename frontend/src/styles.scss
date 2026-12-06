@@ -1,15 +1,15 @@
 :root {
-  --couleur-principale: #232323;
-  --couleur-fond: #faf6ee;
-  --couleur-texte: #2b2b2b;
-  --couleur-carte: #ffffff;
-  --couleur-bordure: #e3d9c4;
+  --couleur-principale: #071B3D;
+  --couleur-fond: #F5F8FC;
+  --couleur-texte: #18243A;
+  --couleur-carte: #FFFFFF;
+  --couleur-bordure: #DCE7F3;
   --hauteur-barre: 64px;
   --rayon: 12px;
-  --couleur-texte-2: #4a4a4a;
-  --couleur-or: #b89b5e;
-  --couleur-or-texte: #7a5f2e;
-  --couleur-bandeau: #232323;
+  --couleur-texte-2: #596B82;
+  --couleur-or: #BBD7F5;
+  --couleur-or-texte: #315B87;
+  --couleur-bandeau: #071B3D;
   --police-titre: Georgia, "Times New Roman", serif;
 }
 
@@ -213,10 +213,10 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(60vmax 50vmax at 12% 10%, rgba(216, 190, 130, .45), transparent 60%),
-    radial-gradient(55vmax 45vmax at 90% 20%, rgba(184, 155, 94, .30), transparent 60%),
-    radial-gradient(50vmax 50vmax at 70% 95%, rgba(232, 213, 170, .55), transparent 60%),
-    radial-gradient(40vmax 40vmax at 5% 90%, rgba(122, 95, 46, .14), transparent 60%);
+    radial-gradient(60vmax 50vmax at 12% 10%, rgba(187, 215, 245, .45), transparent 60%),
+    radial-gradient(55vmax 45vmax at 90% 20%, rgba(187, 215, 245, .30), transparent 60%),
+    radial-gradient(50vmax 50vmax at 70% 95%, rgba(234, 243, 252, .75), transparent 60%),
+    radial-gradient(40vmax 40vmax at 5% 90%, rgba(49, 91, 135, .14), transparent 60%);
   background-size: 140% 140%;
   animation: maison-vie 28s ease-in-out infinite alternate;
 }
@@ -229,12 +229,12 @@ body::before {
 }
 
 /* Détails : sélection et défilement */
-::selection { background: rgba(184, 155, 94, .35); color: #232323; }
-html { scrollbar-width: thin; scrollbar-color: #b89b5e transparent; }
+::selection { background: rgba(187, 215, 245, .55); color: #232323; }
+html { scrollbar-width: thin; scrollbar-color: #BBD7F5 transparent; }
 
 /* Boutons principaux : reflet doré au survol (placé après les règles de boutons) */
 :where(button[type="submit"], button.primary, button.primaire) {
-  background-image: linear-gradient(110deg, transparent 35%, rgba(216, 190, 130, .45) 50%, transparent 65%);
+  background-image: linear-gradient(110deg, transparent 35%, rgba(187, 215, 245, .45) 50%, transparent 65%);
   background-size: 260% 100%;
   background-position: 130% 0;
   background-repeat: no-repeat;
