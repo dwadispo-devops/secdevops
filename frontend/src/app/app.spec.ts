@@ -64,11 +64,25 @@ describe('App', () => {
 
     const element = fixture.nativeElement as HTMLElement;
     const nav = element.querySelector('nav')!;
-    expect(nav.textContent).toContain('Déconnexion');
-    expect(nav.textContent).toContain('Scanner');
-    expect(nav.textContent).toContain('Médicaments');
-    expect(nav.textContent).not.toContain('Valider les pharmacies');
+
     expect(nav.querySelector('app-notification-bell')).not.toBeNull();
+    expect(nav.textContent).not.toContain('Valider les pharmacies');
+
+    // Ouvrir le menu Ordonnances
+    const menuButtons = nav.querySelectorAll('button.nav-menu__trigger');
+    expect(menuButtons.length).toBe(2);
+
+    (menuButtons[0] as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(nav.textContent).toContain('Scanner une ordonnance');
+
+    // Ouvrir le menu supplémentaire
+    (menuButtons[1] as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(nav.textContent).toContain('Médicaments');
+    expect(nav.textContent).toContain('Déconnexion');
   });
 
   it('affiche le lien d’administration uniquement à un ADMIN', async () => {

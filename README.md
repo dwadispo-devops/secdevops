@@ -32,10 +32,14 @@ API-GATEWAY doit apparaître dans la liste, avec le statut UP.
 - Tout effacer, y compris les données : `docker compose down -v`
 - Le fichier `.env` n'est jamais versionné ; seul `.env.example` l'est.
 - Le premier démarrage d'auth-service prend 30 à 40 secondes : suivre avec `docker compose logs -f auth-service` et attendre la ligne `Started AuthServiceApplication` avant de tester.
+- Chaque service a un health check : `docker compose ps` affiche `(healthy)` quand il est prêt. Pour un tableau
+  de bord de tous les services : `./scripts/supervision.sh` (ou `scripts\supervision.ps1` sous Windows) — voir
+  [DO06 : health checks et supervision](docs/DO06_SUPERVISION.md).
 
 ## Documentation
 
 - [Sécurité](docs/SECURITE.md)
+- [DO06 : health checks et supervision](docs/DO06_SUPERVISION.md)
 - [US12 : réservation et QR code](docs/US12_RESERVATION_QR.md)
 - [US17 : estimation du coût de l'ordonnance](docs/US17_ESTIMATION_ORDONNANCE.md)
 - [US25 : tableau de bord pharmacien](docs/US25_TABLEAU_DE_BORD.md)

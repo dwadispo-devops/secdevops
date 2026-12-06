@@ -55,7 +55,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // TS07 : lecture de la documentation de l'API (coupée en production par SWAGGER_ENABLED=false)
                         .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
-                        .requestMatchers("/actuator/health").permitAll()
+                        // DO06 : santé (liveness / readiness) et informations du service, sans jeton
+                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
 
                         // Page d'erreur interne de Spring : sans cette ligne,
                         // un 403 ou un 400 est transformé en 401.
