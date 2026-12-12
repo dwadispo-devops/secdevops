@@ -1,0 +1,89 @@
+title = "DwaDispo — configuration Gitleaks (DEVOPS-51)"
+
+[extend]
+useDefault = true
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Règles propres au projet DwaDispo
+# ─────────────────────────────────────────────────────────────────────────────
+
+[[rules]]
+id          = "dwadispo-gemini-api-key"
+description = "Clé API Gemini / Google AI Studio (IA de lecture des ordonnances)"
+regex       = '''(?i)(?:gemini[._-]api[._-]key|GEMINI_API_KEY)\s*[:=]\s*["']?([A-Za-z0-9_\-]{30,})["']?'''
+secretGroup = 1
+keywords    = ["gemini_api_key", "gemini.api.key", "gemini-api-key"]
+
+  [rules.allowlist]
+  description = "Clés factices dans les tests uniquement"
+  paths       = ['''(?i)src[/\\]test[/\\]''']
+
+[[rules]]
+id          = "dwadispo-jwt-secret"
+description = "Secret JWT partagé entre les services (auth, pharmacy, prescription)"
+regex       = '''(?i)(?:jwt[._-]secret|JWT_SECRET)\s*[:=]\s*["']?([A-Za-z0-9+/=]{32,})["']?'''
+secretGroup = 1
+keywords    = ["jwt_secret", "jwt.secret", "jwt-secret"]
+
+  [rules.allowlist]
+  description = "Clés HMAC factices dans les tests uniquement"
+  paths       = ['''(?i)src[/\\]test[/\\]''']
+
+[[rules]]
+id          = "dwadispo-internal-token"
+description = "Jeton interne inter-services (INTERNAL_API_TOKEN)"
+regex       = '''(?i)(?:internal[._-]api[._-]token|INTERNAL_API_TOKEN)\s*[:=]\s*["']?([A-Za-z0-9_\-]{16,})["']?'''
+secretGroup = 1
+keywords    = ["internal_api_token", "internal.api.token", "internal-api-token"]
+
+  [rules.allowlist]
+  description = "Valeurs factices dans les tests uniquement"
+  paths       = ['''(?i)src[/\\]test[/\\]''']
+
+[[rules]]
+id          = "dwadispo-prescription-key"
+description = "Clé AES-256 de chiffrement des images d'ordonnance"
+regex       = '''(?i)(?:prescription[._-]image[._-]key|PRESCRIPTION_IMAGE_KEY)\s*[:=]\s*["']?([A-Za-z0-9+/=]{32,})["']?'''
+secretGroup = 1
+keywords    = ["prescription_image_key", "prescription.image.key", "prescription-image-key"]
+
+  [rules.allowlist]
+  description = "Clés factices dans les tests uniquement"
+  paths       = ['''(?i)src[/\\]test[/\\]''']
+
+[[rules]]
+id          = "dwadispo-jdbc-password"
+description = "Mot de passe dans une URL JDBC PostgreSQL"
+regex       = '''(?i)jdbc:postgresql://[^/\s]+/[^?\s]+\?(?:[^&\s]*&)*password=([^&\s"']+)'''
+secretGroup = 1
+keywords    = ["jdbc:postgresql"]
+
+  [rules.allowlist]
+  description = "Valeurs factices dans les tests uniquement"
+  paths       = ['''(?i)src[/\\]test[/\\]''']
+
+[[rules]]
+id          = "dwadispo-shell-password-assign"
+description = "Affectation de mot de passe en PowerShell ($env:*) ou shell (export) — valeur non vide ne commençant ni par < ni par $"
+regex       = '''(?i)(?:\$env:[A-Za-z0-9_]*(?:password|secret|token|key|api_key)[A-Za-z0-9_]*\s*=\s*"|export\s+[A-Za-z0-9_]*(?:PASSWORD|SECRET|TOKEN|KEY|API_KEY)[A-Za-z0-9_]*\s*=\s*)([^<$"'\n][^"'\n]{3,})'''
+secretGroup = 1
+keywords    = ["$env:", "export", "password", "secret", "token", "api_key"]
+
+  [rules.allowlist]
+  description = "Valeurs factices dans les tests uniquement"
+  paths       = ['''(?i)src[/\\]test[/\\]''']
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Allowlist globale : uniquement sur la valeur extraite (regexTarget = "secret")
+# Regex ANCRÉES pour les placeholders exacts du dépôt — pas d'exclusion par chemin
+# ─────────────────────────────────────────────────────────────────────────────
+[allowlist]
+description  = "Placeholders exacts du dépôt — ancrage strict"
+regexTarget  = "secret"
+regexes      = [
+  '''^changeme$''',
+  '''^cle-non-configuree$''',
+  '''^remplace-par-[a-z0-9-]+$''',
+  '''^<[^>]+>$''',
+  '''^\$\{[A-Za-z_][A-Za-z0-9_]*(?::[^}]*)?\}$''',
+]
