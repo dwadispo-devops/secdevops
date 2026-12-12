@@ -80,7 +80,7 @@ jobs:
       - name: Tests et couverture
         run: mvn --batch-mode --no-transfer-progress -f "${{ matrix.service }}/pom.xml" test
       - name: Analyse SonarQube (quality gate bloquante)
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'push' && github.ref == 'refs/heads/develop'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SERVICE: ${{ matrix.service }}
@@ -145,7 +145,7 @@ jobs:
       - run: npm ci --prefer-offline --no-audit --no-fund
       - run: npx ng test --watch=false --coverage --coverage-reporters=lcov
       - name: Analyse SonarQube (quality gate bloquante)
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'push' && github.ref == 'refs/heads/develop'
         uses: SonarSource/sonarqube-scan-action@v8
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
