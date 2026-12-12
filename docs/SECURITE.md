@@ -36,16 +36,23 @@ Les secrets applicatifs **ne sont jamais stockés dans le dépôt ni dans GitHub
 | `PRESCRIPTION_IMAGE_KEY` | Kubernetes Secret `dwadispo-secrets` |
 | `DB_PASSWORD` / `MEDICATION_DB_PASSWORD` | Kubernetes Secret `dwadispo-secrets` |
 
-En développement local, copier `.env.example` en `.env` et renseigner les valeurs réelles.
-Le fichier `.env` est ignoré par git (`.gitignore`). Ne jamais le commiter.
+Voir [docs/DO05_DEPLOIEMENT.md](DO05_DEPLOIEMENT.md) pour la gestion des secrets en production.
 
-Les seuls secrets dans GitHub Actions sont `STAGING_APP_PRIVATE_KEY` et `STAGING_APP_ID`
-(GitHub App pour le déploiement GitOps vers `secdevops-deploiement`), gérés par l'équipe infra.
+En développement local, copier `.env.example` en `.env` et renseigner les valeurs réelles.
+Le fichier `.env` est ignoré par git (`.gitignore`). **Ne jamais le commiter.**
+
+GitHub Actions ne contient que trois éléments liés au déploiement :
+- `STAGING_APP_PRIVATE_KEY` — secret d'environnement staging (GitHub App, déploiement GitOps)
+- `STAGING_APP_ID` — variable d'environnement staging
+- `STAGING_DEPLOY_ENABLED` — variable de dépôt (activation du déploiement)
 
 ## Détection automatique des secrets (Gitleaks)
 
 Le job `secrets` du workflow CI exécute [Gitleaks v8.30.1](https://github.com/gitleaks/gitleaks)
 sur l'intégralité de l'historique git à chaque Pull Request et chaque push.
+
+> **Attention :** sans protection de branche active (voir checklist propriétaire ci-dessous),
+> le job `secrets` signale les fuites mais n'empêche pas la fusion d'une PR.
 
 La configuration se trouve dans `.gitleaks.toml` (racine du dépôt) et couvre :
 
@@ -59,42 +66,69 @@ La configuration se trouve dans `.gitleaks.toml` (racine du dépôt) et couvre :
 | `dwadispo-shell-password-assign` | Affectation directe en shell / PowerShell |
 | Règles Gitleaks par défaut | Generic API key, tokens courants, etc. |
 
-Le rapport est publié en SARIF dans l'onglet **Security → Code scanning** de GitHub.
+Le rapport est publié en SARIF dans l'onglet **Security → Code scanning** de GitHub (uniquement
+sur les branches et PR non issues d'un fork).
 
 Les exceptions acceptées (clés de test factices, valeurs révoquées) sont documentées
-dans `.gitleaksignore` avec leur justification.
+dans `.gitleaksignore` avec leur justification. Toute nouvelle entrée doit être revue
+et commentée par un autre membre de l'équipe.
 
 ## Procédure en cas de fuite détectée
 
-1. **Ne pas paniquer, ne pas supprimer les commits** — la suppression ne suffit pas et masque la traçabilité.
-2. **Révoquer immédiatement** la valeur compromise auprès du fournisseur (console Google Cloud, cluster K8s…).
-3. **Générer une nouvelle valeur** et la déployer (mise à jour du Kubernetes Secret, redémarrage des pods).
-4. **Ajouter l'empreinte** dans `.gitleaksignore` avec un commentaire : règle, raison, date de révocation.
-5. **Ouvrir un incident** dans le backlog et documenter les actions prises.
+1. **Révoquer d'abord** — contacter immédiatement le fournisseur (console Google Cloud,
+   cluster Kubernetes) pour invalider la valeur exposée.
+2. **Générer une nouvelle valeur** et la déployer (mise à jour du Kubernetes Secret,
+   redémarrage des pods concernés).
+3. **Mettre à jour** les variables de configuration nécessaires.
+4. **Vérifier les logs** d'accès pour détecter toute utilisation non autorisée.
+5. **Ajouter l'empreinte** dans `.gitleaksignore` avec un commentaire : règle, raison,
+   date de révocation.
+6. Évaluer seulement ensuite un nettoyage d'historique — sur un dépôt public, cela ne suffit
+   jamais seul et n'est jamais la priorité.
+
+**Rappel :** ne jamais inclure de mot de passe, de token ou de clé dans un README,
+une documentation, un message de commit ou un commentaire de code.
 
 ## Hook pre-commit local (optionnel)
 
-Pour scanner avant chaque commit, installer [pre-commit](https://pre-commit.com/) et créer
-`.pre-commit-config.yaml` à la racine :
+Le fichier `.pre-commit-config.yaml` à la racine du dépôt est **NON TESTÉ** — il requiert
+l'installation préalable de [pre-commit](https://pre-commit.com) :
 
-```yaml
-repos:
-  - repo: https://github.com/gitleaks/gitleaks
-    rev: v8.30.1
-    hooks:
-      - id: gitleaks
-        args: ["--config", ".gitleaks.toml", "--redact"]
+```bash
+pip install pre-commit
+pre-commit install
 ```
 
-Puis activer : `pre-commit install`.
+Une fois activé, Gitleaks scanera les fichiers modifiés avant chaque commit local.
 
-## Checklist propriétaire (avant chaque PR vers develop)
+## Checklist développeur (avant chaque PR vers develop)
 
 - [ ] Aucun secret réel dans les fichiers modifiés (clés, mots de passe, tokens).
 - [ ] `.env` absent de `git status` / `git diff --cached`.
 - [ ] Toute valeur de test factice placée sous `src/test/` pour bénéficier de l'allowlist.
 - [ ] Nouveaux services : fichier `.env.example` créé avec les placeholders requis.
 - [ ] Le job `secrets` du CI est vert avant la fusion.
+
+## Checklist propriétaire du dépôt (réglages GitHub — à faire)
+
+Ces réglages ne sont accessibles qu'au propriétaire de l'organisation. Ils ne sont pas encore actifs.
+
+**Settings → Security :**
+- [ ] Activer *Secret scanning* et *Push protection* (bloque les pushes contenant des secrets connus)
+- [ ] Activer *Code scanning* (affichage des rapports SARIF dans Security → Code scanning)
+
+**Settings → Actions → General :**
+- [ ] `GITHUB_TOKEN` : lire et écrire → **lecture seule par défaut**
+- [ ] Workflows des forks : exiger une approbation avant l'exécution
+
+**Settings → Branches (règles pour `develop` et `main`) :**
+- [ ] Exiger une Pull Request avec au moins une approbation
+- [ ] Exiger que le check **CI (résultat)** soit vert avant la fusion
+- [ ] Interdire les pushes directs (y compris pour les administrateurs)
+
+**Settings → Environments → staging :**
+- [ ] Restreindre le déclenchement à la branche `develop`
+- [ ] Reviewers optionnels selon les besoins de l'équipe
 
 ## Développement local
 
