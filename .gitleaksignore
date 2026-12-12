@@ -11,3 +11,7 @@ e2dfbac5bdb2f1782c45f899038663ee9f189a3f:pharmacy-service/src/test/resources/app
 a1850c2446e9c588f00780c966eee626ca9953e9:auth-service/src/test/resources/application.properties:generic-api-key:6
 # Mot de passe d'exemple dans la documentation (remplacé par <votre_mot_de_passe> dans la version actuelle) :
 e19257e94e3e4d7072716f49bf02c3c393c75c46:medication-service/README.md:generic-api-key:133
+# Même commit — règle custom dwadispo-shell-password-assign détectée par la config DEVOPS-51.
+# Valeur révoquée le 2026-12-12 (rotation BLOC A, DEVOPS-51). Revue confirmée : commit e19257e est dans git history
+# et n'est plus accessible en production (image Docker reconstruite, conteneur redémarré, import CNOPS refait).
+e19257e94e3e4d7072716f49bf02c3c393c75c46:medication-service/README.md:dwadispo-shell-password-assign:133
