@@ -19,8 +19,10 @@ Les accès sont contrôlés côté backend. Le masquage des routes Angular ne co
 
 - Authentification JWT entre les services et pour les clients.
 - Contrôle des rôles Patient et Pharmacien côté backend.
+- Vérification des autorisations côté backend.
 - Protection des routes Angular avec des guards.
 - Validation des données reçues par les API.
+- Protection contre les abus et les requêtes excessives.
 - Protection des données personnelles et des ordonnances (chiffrement AES-256 des images).
 - HTTPS/TLS devant l'API Gateway avant tout déploiement public.
 
