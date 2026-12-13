@@ -29,7 +29,7 @@ final class GenericsRules {
             "UNIDOSES", "PATCH", "PATCHS", "STYLO", "STYLOS", "SERINGUE", "SERINGUES", "PASTILLE", "PASTILLES",
             "DRAGEE", "DRAGEES", "LYOPHILISAT", "LYOPHILISATS");
 
-    private static final Pattern QUANTITY = Pattern.compile("(\\d+(?:[.,]\\d+)?)\\s*([A-Z]+)");
+    private static final Pattern QUANTITY = Pattern.compile("(\\d++(?:[.,]\\d++)?+)\\s*+([A-Z]++)");
 
     /** Majuscules, sans accents, espaces simplifiés. */
     static String normalize(String text) {
@@ -42,7 +42,7 @@ final class GenericsRules {
 
     /** Même DCI : "Amoxicilline / acide clavulanique" = "AMOXICILLINE / ACIDE CLAVULANIQUE". */
     static String dciKey(String dci) {
-        return normalize(dci).replaceAll("\\s*/\\s*", " / ");
+        return normalize(dci).replaceAll(" ?/ ?", " / ");
     }
 
     /**
