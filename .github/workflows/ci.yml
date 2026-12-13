@@ -85,7 +85,7 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SERVICE: ${{ matrix.service }}
         run: >-
-          mvn --batch-mode --no-transfer-progress -f "$SERVICE/pom.xml"
+          mvn --batch-mode --no-transfer-progress -U -f "$SERVICE/pom.xml"
           org.sonarsource.scanner.maven:sonar-maven-plugin:5.8.0.7211:sonar
           -Dsonar.host.url=https://sonarcloud.io
           -Dsonar.organization=dwadispo-devops
