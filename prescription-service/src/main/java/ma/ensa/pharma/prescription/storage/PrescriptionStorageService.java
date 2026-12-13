@@ -1,5 +1,7 @@
 package ma.ensa.pharma.prescription.storage;
 
+import java.util.Objects;
+import java.util.Arrays;
 import ma.ensa.pharma.prescription.domain.DetectedFileType;
 import ma.ensa.pharma.prescription.exception.PrescriptionException;
 import ma.ensa.pharma.prescription.file.FileValidator;
@@ -112,5 +114,26 @@ public class PrescriptionStorageService {
 
     /** Image déchiffrée + son type MIME, pour la renvoyer au navigateur. */
     public record StoredImage(String mediaType, byte[] data) {
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof StoredImage that
+                    && Objects.equals(mediaType, that.mediaType)
+                    && Arrays.equals(data, that.data);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * Objects.hashCode(mediaType) + Arrays.hashCode(data);
+        }
+
+        @Override
+        public String toString() {
+            return "StoredImage[mediaType=" + mediaType + ", data=" + taille(data) + "]";
+        }
+
+        private static String taille(byte[] octets) {
+            return octets == null ? "null" : octets.length + " octets";
+        }
     }
 }

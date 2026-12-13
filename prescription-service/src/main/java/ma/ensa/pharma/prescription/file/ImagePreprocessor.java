@@ -1,5 +1,7 @@
 package ma.ensa.pharma.prescription.file;
 
+import java.util.Objects;
+import java.util.Arrays;
 import ma.ensa.pharma.prescription.config.ReadingProperties;
 import ma.ensa.pharma.prescription.domain.DetectedFileType;
 import ma.ensa.pharma.prescription.exception.PrescriptionException;
@@ -139,5 +141,28 @@ public class ImagePreprocessor {
      * @param multiPage true si le PDF contenait plusieurs pages (seule la 1re est lue)
      */
     public record PreparedImage(byte[] png, int width, int height, boolean multiPage) {
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof PreparedImage that
+                    && width == that.width
+                    && height == that.height
+                    && multiPage == that.multiPage
+                    && Arrays.equals(png, that.png);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * Objects.hash(width, height, multiPage) + Arrays.hashCode(png);
+        }
+
+        @Override
+        public String toString() {
+            return "PreparedImage[png=" + taille(png) + ", width=" + width + ", height=" + height + ", multiPage=" + multiPage + "]";
+        }
+
+        private static String taille(byte[] octets) {
+            return octets == null ? "null" : octets.length + " octets";
+        }
     }
 }
