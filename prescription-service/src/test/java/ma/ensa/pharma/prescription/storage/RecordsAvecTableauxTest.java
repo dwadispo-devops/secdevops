@@ -22,10 +22,13 @@ class RecordsAvecTableauxTest {
         EncryptedData a = new EncryptedData(octets(1, 2), octets(3, 4, 5));
         EncryptedData b = new EncryptedData(octets(1, 2), octets(3, 4, 5));
 
-        assertThat(a).isEqualTo(a).isEqualTo(b).hasSameHashCodeAs(b);
+        assertThat(a).isEqualTo(b).hasSameHashCodeAs(b);
         assertThat(a).isNotEqualTo(new EncryptedData(octets(9, 2), octets(3, 4, 5)));
         assertThat(a).isNotEqualTo(new EncryptedData(octets(1, 2), octets(9)));
-        assertThat(a).isNotEqualTo(null).isNotEqualTo("autre");
+        Object autreType = "autre";
+        Object aucun = null;
+        assertThat(a.equals(autreType)).isFalse();
+        assertThat(a.equals(aucun)).isFalse();
     }
 
     @Test
@@ -41,10 +44,13 @@ class RecordsAvecTableauxTest {
         StoredImage a = new StoredImage("image/png", octets(1, 2, 3));
         StoredImage b = new StoredImage("image/png", octets(1, 2, 3));
 
-        assertThat(a).isEqualTo(a).isEqualTo(b).hasSameHashCodeAs(b);
+        assertThat(a).isEqualTo(b).hasSameHashCodeAs(b);
         assertThat(a).isNotEqualTo(new StoredImage("image/jpeg", octets(1, 2, 3)));
         assertThat(a).isNotEqualTo(new StoredImage("image/png", octets(1, 2)));
-        assertThat(a).isNotEqualTo(null).isNotEqualTo("autre");
+        Object autreType = "autre";
+        Object aucun = null;
+        assertThat(a.equals(autreType)).isFalse();
+        assertThat(a.equals(aucun)).isFalse();
     }
 
     @Test
@@ -60,12 +66,15 @@ class RecordsAvecTableauxTest {
         PreparedImage a = new PreparedImage(octets(1, 2), 100, 200, false);
         PreparedImage b = new PreparedImage(octets(1, 2), 100, 200, false);
 
-        assertThat(a).isEqualTo(a).isEqualTo(b).hasSameHashCodeAs(b);
+        assertThat(a).isEqualTo(b).hasSameHashCodeAs(b);
         assertThat(a).isNotEqualTo(new PreparedImage(octets(1, 2), 101, 200, false));
         assertThat(a).isNotEqualTo(new PreparedImage(octets(1, 2), 100, 201, false));
         assertThat(a).isNotEqualTo(new PreparedImage(octets(1, 2), 100, 200, true));
         assertThat(a).isNotEqualTo(new PreparedImage(octets(9), 100, 200, false));
-        assertThat(a).isNotEqualTo(null).isNotEqualTo("autre");
+        Object autreType = "autre";
+        Object aucun = null;
+        assertThat(a.equals(autreType)).isFalse();
+        assertThat(a.equals(aucun)).isFalse();
     }
 
     @Test
