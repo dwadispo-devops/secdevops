@@ -91,7 +91,7 @@ jobs:
           -Dsonar.organization=dwadispo-devops
           -Dsonar.projectKey="dwadispo-devops_$SERVICE"
           -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
-          -Dsonar.qualitygate.wait=true
+          -Dsonar.qualitygate.wait=${{ github.event_name == 'pull_request' }}
       - name: Résumé de la couverture
         if: always()
         env:
@@ -151,7 +151,7 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
           projectBaseDir: frontend
-          args: -Dsonar.qualitygate.wait=true
+          args: -Dsonar.qualitygate.wait=${{ github.event_name == 'pull_request' }}
       - run: npm run build
 
   secrets:
