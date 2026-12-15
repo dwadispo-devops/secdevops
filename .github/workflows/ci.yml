@@ -230,6 +230,7 @@ jobs:
           set -uo pipefail
           services=(api-gateway auth-service eureka-server medication-service pharmacy-service prescription-service)
           failed=0
+          first_scan=1
           for service in "${services[@]}"; do
             echo "::group::SCA Maven ${service}"
             log_file="${RUNNER_TEMP}/sca-${service}.log"
@@ -241,9 +242,13 @@ jobs:
                 org.owasp:dependency-check-maven:12.1.8:check \
                 -DnvdApiKeyEnvironmentVariable=NVD_API_KEY \
                 -DdataDirectory="$HOME/.m2/repository/org/owasp/dependency-check-data" \
+                -DautoUpdate=$([ "$first_scan" -eq 1 ] && echo true || echo false) \
                 -DfailBuildOnCVSS=7 \
                 -Dformats=HTML,JSON 2>&1 | tee "$log_file"
               status=${PIPESTATUS[0]}
+              if [ "$first_scan" -eq 1 ]; then
+                first_scan=0
+              fi
               if [ "$status" -eq 0 ]; then
                 success=1
                 break

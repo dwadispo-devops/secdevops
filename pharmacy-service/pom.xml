@@ -22,6 +22,7 @@
         <jacoco.minimum>0.70</jacoco.minimum>
         <jacoco.version>0.8.14</jacoco.version>
         <java.version>21</java.version>
+        <tomcat.version>11.0.27</tomcat.version>
         <spring-cloud.version>2025.1.4</spring-cloud.version>
     </properties>
 
