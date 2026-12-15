@@ -68,6 +68,19 @@ Les versions de remediation retenues restent sur Java 21. Spring Boot 3.5.16 dem
 
 ## Validation de la remediation
 
+## Corrections du run CI 49618697155
+
+- `swagger-ui` 5.35.1 embarquait DOMPurify 3.4.17 et exposait CVE-2026-144292 (CVSS 10.0). Le WebJar `org.webjars:swagger-ui:5.36.0` est disponible dans Maven Central et est force par dependency management dans les cinq services utilisant Springdoc : `api-gateway`, `auth-service`, `pharmacy-service`, `medication-service` et `prescription-service`.
+- Les versions Springdoc restent `3.2.1` pour les services Spring Boot 4 et `2.8.9` pour les services Spring Boot 3 ; seule la ressource Swagger UI transitive est corrigee.
+- La base NVD est maintenant initialisee dans une etape dediee avec `update-only`. Cette etape doit reussir avant les six scans. Chaque scan utilise ensuite `autoUpdate=false`, conserve son code de retour, produit HTML/JSON et continue vers le service suivant. Le job echoue finalement si au moins un scan echoue.
+- Le pipeline Maven est execute temporairement avec `set +e` autour de la pipeline `mvn | tee`, puis `PIPESTATUS[0]` est lu avant le retour a `set -e`. Les retries restent limites aux erreurs HTTP 429.
+
+### Limitation OSS Index
+
+Dependency-Check 12.1.8 desactive l'analyseur OSS Index lorsque les identifiants ne sont pas fournis, car l'authentification est requise par OSS Index. Cette limitation est documentee dans les logs ; elle ne desactive ni l'analyse NVD, ni RetireJS, ni les autres analyseurs, et ne modifie pas le seuil bloquant CVSS >= 7. Aucun identifiant OSS Index n'est ajoute au workflow sans secret configure.
+
+### Validation
+
 - Rapports recuperes : `sca-auth-service`, `sca-eureka-server`, `sca-medication-service`, `sca-pharmacy-service`, `sca-prescription-service`.
 - `git diff --check` : OK.
 - YAML CI : valide; seuil `-DfailBuildOnCVSS=7`, retry 429, scans sequentiels, cache Maven/NVD et rapports individuels conserves.
