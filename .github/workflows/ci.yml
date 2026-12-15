@@ -191,7 +191,6 @@ jobs:
     timeout-minutes: 180
     permissions:
       contents: read
-    strategy:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
