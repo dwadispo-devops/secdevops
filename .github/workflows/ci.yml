@@ -226,8 +226,8 @@ jobs:
       - name: Date du jour (clé du cache Trivy)
         id: jour
         run: echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
-      - name: Cache de la base de vulnérabilités Trivy (db et java-db)
-        uses: actions/cache@v5
+      - name: Restauration du cache de la base Trivy (db et java-db)
+        uses: actions/cache/restore@v5
         with:
           path: ${{ runner.temp }}/trivy/cache
           key: trivy-${{ matrix.service == 'frontend' && 'os' || 'java' }}-${{ steps.jour.outputs.date }}
@@ -272,6 +272,13 @@ jobs:
             fi
             echo
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Sauvegarde du cache de la base Trivy (même si le scan a échoué)
+        if: always()
+        uses: actions/cache/save@v5
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/trivy/cache
+          key: trivy-${{ matrix.service == 'frontend' && 'os' || 'java' }}-${{ steps.jour.outputs.date }}
       - name: Publier le rapport SARIF Trivy
         if: always() && github.event.pull_request.head.repo.fork != true
         uses: github/codeql-action/upload-sarif@v4
@@ -292,6 +299,7 @@ jobs:
           echo "::warning title=Trivy en mode non bloquant (${SERVICE})::CRITICAL corrigeables présentes, publication autorisée car TRIVY_BLOQUANT n'est pas à true."
           echo "**Mode non bloquant** : TRIVY_BLOQUANT n'est pas à \`true\`, l'image est publiée malgré les CRITICAL ci-dessus." >> "$GITHUB_STEP_SUMMARY"
       - name: Construction finale de l'image (publiée sur GHCR seulement sur un push)
+        if: env.PUBLIER == 'true'
         uses: docker/build-push-action@v6
         with:
           context: ./${{ matrix.service }}
