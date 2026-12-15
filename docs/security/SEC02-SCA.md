@@ -12,6 +12,9 @@
 - Conservation des rapports CI pendant 7 jours.
 - Integration des controles SCA dans GitHub Actions.
 - Utilisation du secret GitHub Actions NVD_API_KEY.
+- Jobs SCA Maven limites a deux executions paralleles pour reduire les pointes de requetes.
+- Cache GitHub Actions de la base locale OWASP Dependency-Check partage entre les jobs.
+- Retry limite de Maven Wagon pour les erreurs transitoires de resolution HTTP.
 
 ## Corrections frontend
 
@@ -34,7 +37,9 @@
 
 - Avertissements SCSS et CommonJS non bloquants.
 - Avertissement de deprecation dts-resolver.
-- Scan Maven/NVD a valider dans GitHub Actions.
-- Presence du secret NVD_API_KEY a confirmer.
+- Scan Maven/NVD a revalider dans GitHub Actions apres configuration du secret NVD_API_KEY.
+- Le secret NVD_API_KEY est reference par le workflow mais n'etait pas present dans les secrets du depot lors du diagnostic.
+- Le run CI du 14/12/2026 a confirme des erreurs NVD pour cinq services et une reponse HTTP 429 Maven Central pour medication-service.
+- La version OWASP Dependency-Check Maven 12.1.8 existe bien dans Maven Central.
 - Validation CI distante en attente de la PR.
 - Aucun changement Docker ou code metier.

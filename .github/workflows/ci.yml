@@ -193,6 +193,7 @@ jobs:
       contents: read
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         service:
           - api-gateway
@@ -210,6 +211,14 @@ jobs:
           cache: maven
           cache-dependency-path: ${{ matrix.service }}/pom.xml
 
+      - name: Restaurer le cache OWASP Dependency-Check
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: dependency-check-data-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            dependency-check-data-${{ runner.os }}-
+
       - name: OWASP Dependency-Check
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
@@ -218,6 +227,9 @@ jobs:
           -f "${{ matrix.service }}/pom.xml"
           org.owasp:dependency-check-maven:12.1.8:check
           -DnvdApiKeyEnvironmentVariable=NVD_API_KEY
+          -DdataDirectory="$HOME/.m2/repository/org/owasp/dependency-check-data"
+          -Dmaven.wagon.http.retryHandler.count=3
+          -Dmaven.wagon.http.retryHandler.requestSentEnabled=true
           -DfailBuildOnCVSS=7
           -Dformats=HTML,JSON
 
