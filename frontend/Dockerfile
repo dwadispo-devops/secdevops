@@ -7,7 +7,7 @@ RUN npm run build \
  && mkdir -p /site \
  && if [ -d dist/frontend/browser ]; then cp -r dist/frontend/browser/. /site/; else cp -r dist/*/browser/. /site/ 2>/dev/null || cp -r dist/*/. /site/; fi
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 ENV SEC06_API_RATE=10r/s \
     SEC06_API_BURST=20 \
     SEC06_AUTH_RATE=10r/m \
