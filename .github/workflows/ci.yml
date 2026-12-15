@@ -185,23 +185,13 @@ jobs:
           category: gitleaks
 
   sca-maven:
-    name: SCA Maven (${{ matrix.service }})
+    name: SCA Maven (séquentiel)
     if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180
     permissions:
       contents: read
     strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        service:
-          - api-gateway
-          - auth-service
-          - eureka-server
-          - medication-service
-          - pharmacy-service
-          - prescription-service
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -209,7 +199,13 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-          cache-dependency-path: ${{ matrix.service }}/pom.xml
+          cache-dependency-path: |
+            api-gateway/pom.xml
+            auth-service/pom.xml
+            eureka-server/pom.xml
+            medication-service/pom.xml
+            pharmacy-service/pom.xml
+            prescription-service/pom.xml
 
       - name: Restaurer le cache OWASP Dependency-Check
         uses: actions/cache@v4
@@ -219,26 +215,77 @@ jobs:
           restore-keys: |
             dependency-check-data-${{ runner.os }}-
 
-      - name: OWASP Dependency-Check
+      - name: Vérifier Maven et préparer les scans
+        run: |
+          set -euo pipefail
+          mvn --version
+          test -n "${NVD_API_KEY:-}" || { echo "NVD_API_KEY est requis" >&2; exit 1; }
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-        run: >-
-          mvn --batch-mode --no-transfer-progress
-          -f "${{ matrix.service }}/pom.xml"
-          org.owasp:dependency-check-maven:12.1.8:check
-          -DnvdApiKeyEnvironmentVariable=NVD_API_KEY
-          -DdataDirectory="$HOME/.m2/repository/org/owasp/dependency-check-data"
-          -Dmaven.wagon.http.retryHandler.count=3
-          -Dmaven.wagon.http.retryHandler.requestSentEnabled=true
-          -DfailBuildOnCVSS=7
-          -Dformats=HTML,JSON
 
-      - name: Rapport SCA Maven
+      - name: OWASP Dependency-Check séquentiel avec retry 429
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          services=(api-gateway auth-service eureka-server medication-service pharmacy-service prescription-service)
+          failed=0
+          for service in "${services[@]}"; do
+            echo "::group::SCA Maven ${service}"
+            log_file="${RUNNER_TEMP}/sca-${service}.log"
+            success=0
+            for attempt in 1 2 3 4 5; do
+              : > "$log_file"
+              mvn --batch-mode --no-transfer-progress \
+                -f "${service}/pom.xml" \
+                org.owasp:dependency-check-maven:12.1.8:check \
+                -DnvdApiKeyEnvironmentVariable=NVD_API_KEY \
+                -DdataDirectory="$HOME/.m2/repository/org/owasp/dependency-check-data" \
+                -DfailBuildOnCVSS=7 \
+                -Dformats=HTML,JSON 2>&1 | tee "$log_file"
+              status=${PIPESTATUS[0]}
+              if [ "$status" -eq 0 ]; then
+                success=1
+                break
+              fi
+              if ! grep -qE '(^|[^0-9])429([^0-9]|$)|Too Many Requests' "$log_file"; then
+                break
+              fi
+              if [ "$attempt" -lt 5 ]; then
+                delay=$((30 * 2 ** (attempt - 1)))
+                echo "HTTP 429 détecté pour ${service}; nouvelle tentative dans ${delay}s (tentative ${attempt}/5)" >&2
+                sleep "$delay"
+              fi
+            done
+            if [ "$success" -ne 1 ]; then
+              failed=1
+              echo "Échec SCA conservé pour ${service}; le scan suivant continue." >&2
+            fi
+            echo "::endgroup::"
+          done
+          exit "$failed"
+
+      - name: Sauvegarder la base NVD actualisée
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: dependency-check-data-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+
+      - name: Rapports SCA Maven
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sca-${{ matrix.service }}
-          path: ${{ matrix.service }}/target/dependency-check-report.*
+          name: sca-maven-reports
+          path: |
+            api-gateway/target/dependency-check-report.*
+            auth-service/target/dependency-check-report.*
+            eureka-server/target/dependency-check-report.*
+            medication-service/target/dependency-check-report.*
+            pharmacy-service/target/dependency-check-report.*
+            prescription-service/target/dependency-check-report.*
+          if-no-files-found: warn
           retention-days: 7
 
   sca-npm:
