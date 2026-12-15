@@ -21,8 +21,7 @@ Limite du plan Free : seules la branche principale et les PR qui la ciblent sont
 ## 3. Organisation
 
 - Organisation SonarQube Cloud : `dwadispo-devops`.
-- Monorepo : un projet Sonar par composant, clé `dwadispo-devops_<service>` :
-  auth-service, pharmacy-service, prescription-service, medication-service, api-gateway, eureka-server, frontend.
+- Monorepo : un projet Sonar par composant, clé `dwadispo-devops_<service>` : auth-service, pharmacy-service, prescription-service, medication-service, api-gateway, eureka-server, frontend.
 - Backend : `sonar-maven-plugin` 5.8.0.7211 (version figée), couverture JaCoCo (`target/site/jacoco/jacoco.xml`).
 - Frontend : action `SonarSource/sonarqube-scan-action@v8`, configuration `frontend/sonar-project.properties`, couverture Vitest (`@vitest/coverage-v8`, rapport LCOV).
 
@@ -44,7 +43,7 @@ Principe « Clean as You Code » :
 
 Sécurité du pipeline :
 - le jeton `SONAR_TOKEN` est stocké uniquement dans les secrets GitHub ;
-- l'analyse ne s'exécute pas pour les PR venant d'un fork (`head.repo.full_name == github.repository`) : le secret n'est jamais exposé à du code externe ;
+- l'analyse ne s'exécute pas pour les PR venant d'un fork : le secret n'est jamais exposé à du code externe ;
 - `fetch-depth: 0` pour que Sonar identifie précisément le nouveau code.
 
 ## 5. Quality gate « Sonar way » (nouveau code)
@@ -76,7 +75,7 @@ Première analyse complète de `develop` : 17 problèmes ouverts.
 Justifications enregistrées dans SonarQube Cloud :
 - **CSRF accepté** : API sans état (`SessionCreationPolicy.STATELESS`), authentification par en-tête `Authorization: Bearer` (jeton en `sessionStorage`), aucun cookie d'authentification ; un autre site ne peut pas faire envoyer le jeton par le navigateur.
 - **Journalisation, faux positif** : la valeur journalisée est une énumération (`DetectedFileType`), pas une donnée saisie ; aucune donnée patient dans les journaux (ENF05).
-- **ReDoS QUANTITY, faux positif après correction** (PR #24) : ajout d'un lookbehind négatif `(?<!\d)` et de quantificateurs possessifs. Mesure sur une suite de chiffres :
+- **ReDoS QUANTITY, faux positif après correction** (PR #24) : lookbehind négatif `(?<!\d)` et quantificateurs possessifs. Mesure sur une suite de chiffres :
 
 | Taille | Avant | Après |
 |---|---|---|
