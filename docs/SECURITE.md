@@ -48,6 +48,9 @@ GitHub Actions ne contient que trois éléments liés au déploiement :
 - `STAGING_APP_ID` — variable d'environnement staging
 - `STAGING_DEPLOY_ENABLED` — variable de dépôt (activation du déploiement)
 
+Elle contient aussi une variable de dépôt sans valeur sensible : `TRIVY_BLOQUANT`, qui active le
+blocage du scan des images (voir « Scan des images (Trivy) »).
+
 ## Détection automatique des secrets (Gitleaks)
 
 Le job `secrets` du workflow CI exécute [Gitleaks v8.30.1](https://github.com/gitleaks/gitleaks)
@@ -91,6 +94,116 @@ et commentée par un autre membre de l'équipe.
 **Rappel :** ne jamais inclure de mot de passe, de token ou de clé dans un README,
 une documentation, un message de commit ou un commentaire de code.
 
+## Scan des images (Trivy)
+
+### Où et quand
+
+Le job `package (<service>)` du workflow CI scanne chaque image (les 6 microservices et le
+front) **avant toute publication sur GHCR**, sur les Pull Requests comme sur les pushes :
+
+1. construction locale de l'image (`sec04/<service>:scan`, non publiée, même cache que la publication) ;
+2. scan par [Trivy 0.77.0](https://github.com/aquasecurity/trivy) (image `aquasec/trivy:0.77.0`
+   épinglée par digest), lancé sans privilège et sans socket Docker, sur une copie `docker save`
+   de l'image ;
+3. publication du rapport SARIF (catégorie `trivy-<service>`) ;
+4. décision (voir ci-dessous) ;
+5. construction finale et publication, uniquement sur un push vers `develop` ou `main`.
+
+Les dépendances du code source restent du ressort de SEC02. Trivy vérifie ce qui est réellement
+embarqué dans l'image : paquets du système de base et bibliothèques du `.jar`.
+
+### Seuil
+
+`--scanners vuln --severity CRITICAL --ignore-unfixed` : seules les vulnérabilités **CRITICAL
+pour lesquelles un correctif existe** comptent (objectif O5 : 0 vulnérabilité critique non
+traitée). Une CRITICAL sans correctif ne peut être traitée que par une exception documentée.
+
+| Code retour de Trivy | Signification | Effet |
+| --- | --- | --- |
+| 0 | Aucune CRITICAL corrigeable | Publication |
+| 2 | CRITICAL corrigeables trouvées | Dépend du mode (ci-dessous) |
+| Autre (1…) | **Panne de l'outil** (base injoignable, délai dépassé…) | Job rouge « Trivy en panne », toujours |
+
+### Mode non bloquant et passage en bloquant
+
+Le mode dépend de la variable de dépôt `TRIVY_BLOQUANT` (Settings → Secrets and variables →
+Actions → Variables) :
+
+- absente ou différente de `true` : **mode non bloquant**. Le scan s'exécute, la liste apparaît dans le
+  journal et dans le résumé du job, avec l'avertissement « Trivy en mode non bloquant », et l'image
+  est publiée ;
+- `true` : une CRITICAL corrigeable fait échouer `package (<service>)`, donc `CI (résultat)`,
+  et empêche la publication et le déploiement staging.
+
+**Condition de passage en bloquant** : toutes les CRITICAL du tableau ci-dessous sont corrigées, et
+un run complet sur `develop` montre 0 CRITICAL pour les 7 images. Le propriétaire passe alors
+`TRIVY_BLOQUANT` à `true`.
+
+### CRITICAL restantes (état au 2026-12-15)
+
+Tableau généré automatiquement depuis les rapports JSON de Trivy 0.77.0 (scans locaux avec
+`--severity CRITICAL --ignore-unfixed`). Pour les services Java, les images sont construites depuis
+`develop` (`20167a4`) ; pour le front, depuis l'image corrigée sur `nginx-unprivileged:1.31-alpine`.
+La colonne « Corrigée » liste les versions corrigées de chaque CVE, branche par branche.
+
+| Image | CRITICAL | Paquet | Installée | Corrigée | Origine | CVE |
+|---|---|---|---|---|---|---|
+| eureka-server | 4 | org.apache.tomcat.embed:tomcat-embed-core | 11.0.24 | 11.0.25, 10.1.58, 9.0.121 / 11.0.25, 10.1.59, 9.0.121 | dépendance applicative (jar) | CVE-2026-65182, CVE-2026-65637, CVE-2026-65905, CVE-2026-68525 |
+| eureka-server | 1 | org.freemarker:freemarker | 2.3.34 | 2.3.35 | dépendance applicative (jar) | CVE-2026-84939 |
+| api-gateway | 4 | org.apache.tomcat.embed:tomcat-embed-core | 11.0.24 | 11.0.25, 10.1.58, 9.0.121 / 11.0.25, 10.1.59, 9.0.121 | dépendance applicative (jar) | CVE-2026-65182, CVE-2026-65637, CVE-2026-65905, CVE-2026-68525 |
+| auth-service | 4 | org.apache.tomcat.embed:tomcat-embed-core | 11.0.24 | 11.0.25, 10.1.58, 9.0.121 / 11.0.25, 10.1.59, 9.0.121 | dépendance applicative (jar) | CVE-2026-65182, CVE-2026-65637, CVE-2026-65905, CVE-2026-68525 |
+| pharmacy-service | 4 | org.apache.tomcat.embed:tomcat-embed-core | 11.0.24 | 11.0.25, 10.1.58, 9.0.121 / 11.0.25, 10.1.59, 9.0.121 | dépendance applicative (jar) | CVE-2026-65182, CVE-2026-65637, CVE-2026-65905, CVE-2026-68525 |
+| medication-service | 8 | org.apache.tomcat.embed:tomcat-embed-core | 10.1.30 | 11.0.3, 10.1.35, 9.0.99 / 9.0.118, 10.1.55, 11.0.22 / 11.0.23, 10.1.56, 9.0.119 / 11.0.25, 10.1.58, 9.0.121 | dépendance applicative (jar) | CVE-2025-24813, CVE-2026-41293, CVE-2026-43512, CVE-2026-43515, CVE-2026-55276, CVE-2026-65182, CVE-2026-65905, CVE-2026-68525 |
+| medication-service | 1 | org.springframework:spring-webmvc | 6.1.13 | 7.0.9 | dépendance applicative (jar) | CVE-2026-47884 |
+| prescription-service | 7 | org.apache.tomcat.embed:tomcat-embed-core | 10.1.48 | 9.0.118, 10.1.55, 11.0.22 / 11.0.23, 10.1.56, 9.0.119 / 11.0.25, 10.1.58, 9.0.121 | dépendance applicative (jar) | CVE-2026-41293, CVE-2026-43512, CVE-2026-43515, CVE-2026-55276, CVE-2026-65182, CVE-2026-65905, CVE-2026-68525 |
+| prescription-service | 2 | org.bouncycastle:bcprov-jdk18on | 1.80 | 1.80.2, 1.81.1, 1.84 / 1.85 | dépendance applicative (jar) | CVE-2025-14813, CVE-2026-8763 |
+| prescription-service | 2 | org.springframework:spring-webflux | 6.2.12 | 7.0.9 | dépendance applicative (jar) | CVE-2026-47890, CVE-2026-47892 |
+| prescription-service | 2 | org.springframework:spring-webmvc | 6.2.12 | 7.0.9 | dépendance applicative (jar) | CVE-2026-47884, CVE-2026-47890 |
+| frontend | 1 | brotli-libs | 1.2.0-r1 | 1.2.1-r0 | image de base (alpine) | CVE-2026-111497 |
+
+Les CRITICAL des images Java viennent toutes des dépendances Spring Boot embarquées (Tomcat, Spring
+Web, Bouncy Castle, FreeMarker), pas de l'image de base. Leur correction passe par une montée de
+version Spring Boot, hors du périmètre de SEC04.
+
+### Lire le rapport
+
+- **Résumé du job** (onglet *Summary* du run) : un tableau par image (CVE, paquet, version
+  installée, version corrigée).
+- **Journal** de l'étape « Scan Trivy de l'image » : tableau complet de Trivy.
+- **Security → Code scanning** : alertes SARIF filtrables par catégorie `trivy-<service>`. Elles ne
+  sont pas publiées pour les PR issues d'un fork, et un échec de l'envoi ne bloque pas le job.
+
+### Procédure d'exception
+
+Il n'y a pas de `.trivyignore` aujourd'hui : toutes les CRITICAL actuelles ont un correctif, il faut
+donc les corriger plutôt que les ignorer. Une exception n'est envisageable que pour une CRITICAL
+**sans effet réel** sur l'image (composant non utilisé, faux positif). Elle passe par une PR relue
+par un autre membre de l'équipe et ajoutant un fichier `.trivyignore` à la racine, au format suivant :
+
+```text
+# CVE-AAAA-NNNNN — image(s) : <service>
+# Raison : <pourquoi elle est sans effet ici>
+# Date de revue : AAAA-MM-JJ (au plus 3 mois)
+# Relecteur : <nom>
+CVE-AAAA-NNNNN
+```
+
+Le chemin du fichier doit alors être passé à Trivy (`--ignorefile`) dans le job `package`. Une
+exception échue est supprimée ou renouvelée par une nouvelle PR.
+
+### Reproduire en local
+
+```bash
+docker build -t sec04/<service>:scan ./<service>
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache \
+  aquasec/trivy:0.77.0 image --scanners vuln --severity CRITICAL --ignore-unfixed \
+  --timeout 15m --exit-code 2 sec04/<service>:scan
+echo $?   # 0 : rien à corriger ; 2 : CRITICAL corrigeables ; autre : panne
+```
+
+Le premier scan d'une image Java télécharge aussi la base Java de Trivy, ce qui peut prendre
+plusieurs minutes.
+
 ## Hook pre-commit local (optionnel)
 
 Le fichier `.pre-commit-config.yaml` à la racine du dépôt est **NON TESTÉ** — il requiert
@@ -110,6 +223,8 @@ Une fois activé, Gitleaks scanera les fichiers modifiés avant chaque commit lo
 - [ ] Toute valeur de test factice placée sous `src/test/` pour bénéficier de l'allowlist.
 - [ ] Nouveaux services : fichier `.env.example` créé avec les placeholders requis.
 - [ ] Le job `secrets` du CI est vert avant la fusion.
+- [ ] Les jobs `package (<service>)` sont verts et le résumé Trivy n'ajoute aucune CRITICAL
+      par rapport au tableau « CRITICAL restantes ».
 
 ## Checklist propriétaire du dépôt (réglages GitHub — à faire)
 
@@ -127,6 +242,9 @@ Ces réglages ne sont accessibles qu'au propriétaire de l'organisation. Ils ne 
 - [ ] Exiger une Pull Request avec au moins une approbation
 - [ ] Exiger que le check **CI (résultat)** soit vert avant la fusion
 - [ ] Interdire les pushes directs (y compris pour les administrateurs)
+
+**Settings → Secrets and variables → Actions → Variables :**
+- [ ] Créer `TRIVY_BLOQUANT` = `true` une fois les CRITICAL restantes corrigées (voir « Scan des images (Trivy) »)
 
 **Settings → Environments → staging :**
 - [ ] Restreindre le déclenchement à la branche `develop`

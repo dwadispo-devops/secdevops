@@ -193,12 +193,14 @@ jobs:
     permissions:
       contents: read
       packages: write
+      security-events: write
     strategy:
       fail-fast: false
       matrix:
         service: ${{ fromJSON(needs.changes.outputs.images) }}
     env:
       PUBLIER: ${{ github.event_name == 'push' }}
+      TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-buildx-action@v3
@@ -208,7 +210,96 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Construction de l'image (publiée sur GHCR seulement sur un push)
+      - name: Construction locale de l'image à scanner (non publiée)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.service }}
+          file: ./${{ matrix.service }}/Dockerfile
+          load: true
+          push: false
+          tags: sec04/${{ matrix.service }}:scan
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+      - name: Date du jour (clé du cache Trivy)
+        id: jour
+        run: echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+      - name: Restauration du cache de la base Trivy (db et java-db)
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/trivy/cache
+          key: trivy-${{ matrix.service == 'frontend' && 'os' || 'java' }}-${{ steps.jour.outputs.date }}
+          restore-keys: trivy-${{ matrix.service == 'frontend' && 'os' || 'java' }}-
+      - name: Scan Trivy de l'image (CRITICAL corrigeables)
+        id: trivy
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/trivy/cache" "$RUNNER_TEMP/trivy/out"
+          docker save "sec04/$SERVICE:scan" -o "$RUNNER_TEMP/trivy/out/image.tar"
+          trivy() {
+            docker run --rm -u "$(id -u):$(id -g)" \
+              -v "$RUNNER_TEMP/trivy/cache":/cache \
+              -v "$RUNNER_TEMP/trivy/out":/out \
+              "$TRIVY_IMAGE" --cache-dir /cache "$@"
+          }
+          # Code 0 : aucune CRITICAL corrigeable ; code 2 : CRITICAL trouvées ; tout autre code : panne de l'outil.
+          set +e
+          trivy image --input /out/image.tar --scanners vuln --severity CRITICAL --ignore-unfixed \
+            --timeout 15m --no-progress --exit-code 2 --format json -o /out/trivy.json
+          code=$?
+          set -e
+          rm -f "$RUNNER_TEMP/trivy/out/image.tar"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if { [ "$code" != 0 ] && [ "$code" != 2 ]; } || [ ! -s "$RUNNER_TEMP/trivy/out/trivy.json" ]; then
+            echo "::error title=Trivy en panne (${SERVICE})::Le scan n'a pas pu s'exécuter (code ${code}). Ce n'est pas un résultat de vulnérabilité : relancer le job ou lire le journal ci-dessus."
+            exit 1
+          fi
+          trivy convert --format sarif -o /out/trivy.sarif /out/trivy.json
+          trivy convert --format table /out/trivy.json
+          {
+            echo "### Trivy : ${SERVICE} (CRITICAL corrigeables)"
+            echo
+            if [ "$code" = 0 ]; then
+              echo "Aucune vulnérabilité CRITICAL corrigeable."
+            else
+              echo "| CVE | Paquet | Installée | Corrigée | Cible |"
+              echo "|---|---|---|---|---|"
+              jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? | "| \(.VulnerabilityID) | \(.PkgName) | \(.InstalledVersion) | \(.FixedVersion) | \($t) |"' \
+                "$RUNNER_TEMP/trivy/out/trivy.json"
+            fi
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Sauvegarde du cache de la base Trivy (même si le scan a échoué)
+        if: always()
+        uses: actions/cache/save@v5
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/trivy/cache
+          key: trivy-${{ matrix.service == 'frontend' && 'os' || 'java' }}-${{ steps.jour.outputs.date }}
+      - name: Publier le rapport SARIF Trivy
+        if: always() && github.event.pull_request.head.repo.fork != true
+        uses: github/codeql-action/upload-sarif@v4
+        continue-on-error: true
+        with:
+          sarif_file: ${{ runner.temp }}/trivy/out/trivy.sarif
+          category: trivy-${{ matrix.service }}
+      - name: Décision Trivy (blocage si TRIVY_BLOQUANT = true)
+        if: steps.trivy.outputs.code == '2'
+        env:
+          SERVICE: ${{ matrix.service }}
+          BLOQUANT: ${{ vars.TRIVY_BLOQUANT }}
+        run: |
+          if [ "$BLOQUANT" = "true" ]; then
+            echo "::error title=Vulnérabilités CRITICAL (${SERVICE})::Image non publiée : corriger les CRITICAL listées dans le résumé du job (procédure : docs/SECURITE.md)."
+            exit 1
+          fi
+          echo "::warning title=Trivy en mode non bloquant (${SERVICE})::CRITICAL corrigeables présentes, publication autorisée car TRIVY_BLOQUANT n'est pas à true."
+          echo "**Mode non bloquant** : TRIVY_BLOQUANT n'est pas à \`true\`, l'image est publiée malgré les CRITICAL ci-dessus." >> "$GITHUB_STEP_SUMMARY"
+      - name: Construction finale de l'image (publiée sur GHCR seulement sur un push)
+        if: env.PUBLIER == 'true'
         uses: docker/build-push-action@v6
         with:
           context: ./${{ matrix.service }}
@@ -221,7 +312,6 @@ jobs:
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.service }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
   deploy:
     needs: [package]
