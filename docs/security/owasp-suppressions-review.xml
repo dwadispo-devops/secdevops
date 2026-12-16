@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<suppression xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
     <!--
-      Fichier de revue uniquement.
-      Il n'est pas reference par le workflow CI ni par Dependency-Check.
-      Toute activation exige l'approbation du responsable securite.
+      Suppressions activees apres approbation explicite du responsable securite.
+      Nom du responsable non documente sur demande.
+      Reevaluation obligatoire le 2027-06-30.
     -->
     <suppress>
         <notes><![CDATA[
@@ -36,4 +36,4 @@
         <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlin/kotlin-stdlib-common@1\.9\.25$</packageUrl>
         <cve>CVE-2026-53914</cve>
     </suppress>
-</suppression>
+</suppressions>

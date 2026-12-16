@@ -209,6 +209,10 @@ Les six rapports du run 49891385072 contiennent `swagger-ui-5.36.0.jar` dans les
 
 Le blocage DOMPurify reste donc ouvert. Aucune distribution alternative, repackage, override non officiel ou suppression de CVE n'a ete applique.
 
+La correction SEC02 retire maintenant l'UI Swagger embarquee des cinq services concernes (`api-gateway`, `auth-service`, `medication-service`, `pharmacy-service` et `prescription-service`). Les POM utilisent `springdoc-openapi-starter-webmvc-api`. La generation `/v3/api-docs`, les endpoints metier et la securite existante sont conserves ; `/swagger-ui.html`, `/swagger-ui/index.html` et l'interface agregee du gateway ne sont plus fournis. Une UI externe peut consommer les documents OpenAPI.
+
+Les deux suppressions strictement ciblees de `docs/security/owasp-suppressions-review.xml` sont activees dans le job SCA Maven apres approbation explicite du responsable securite (nom non documente). Elles concernent uniquement `protobuf-java:4.29.6/CVE-2026-0994` et `kotlin-stdlib-common:1.9.25/CVE-2026-53914`, avec reevaluation fixee au 2027-06-30. Aucune autre CVE n'est supprimee.
+
 ### Validation CI
 
 - `PIPESTATUS[0]` est conserve apres chaque pipeline `mvn | tee`.
