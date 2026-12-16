@@ -78,7 +78,29 @@ jobs:
           cache: maven
           cache-dependency-path: ${{ matrix.service }}/pom.xml
       - name: Tests et couverture
-        run: mvn --batch-mode --no-transfer-progress -f "${{ matrix.service }}/pom.xml" test
+        shell: bash
+        run: |
+          set -uo pipefail
+          log_file="${RUNNER_TEMP}/maven-${{ matrix.service }}.log"
+          attempts=1
+          max_attempts=3
+          while true; do
+            : > "$log_file"
+            set +e
+            mvn --batch-mode --no-transfer-progress -f "${{ matrix.service }}/pom.xml" test 2>&1 | tee "$log_file"
+            status=${PIPESTATUS[0]}
+            set -e
+            if [ "$status" -eq 0 ]; then
+              exit 0
+            fi
+            if [ "${{ matrix.service }}" != "auth-service" ] || [ "$attempts" -ge "$max_attempts" ] || ! grep -qE '(^|[^0-9])429([^0-9]|$)|Too Many Requests|Connection reset|Connection timed out' "$log_file"; then
+              exit "$status"
+            fi
+            delay=$((30 * 2 ** (attempts - 1)))
+            echo "Transient Maven Central network error for auth-service; retry ${attempts}/${max_attempts} in ${delay}s" >&2
+            sleep "$delay"
+            attempts=$((attempts + 1))
+          done
       - name: Analyse SonarQube (quality gate bloquante)
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'push' && github.ref == 'refs/heads/develop'
         env:

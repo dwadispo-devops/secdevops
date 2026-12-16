@@ -1,7 +1,10 @@
 package ma.ensa.pharma.prescription.catalog;
 
-import org.junit.jupiter.api.*;
-import org.springframework.http.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import ma.ensa.pharma.prescription.exception.PrescriptionException;

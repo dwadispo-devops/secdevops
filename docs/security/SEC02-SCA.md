@@ -133,3 +133,87 @@ Le WebJar officiel `org.webjars:swagger-ui:5.36.0` embarque encore DOMPurify `3.
 - Les tests n'ont pas ete relances, car ils peuvent necessiter les services externes et Docker, explicitement hors perimetre.
 - Le workflow CI n'a pas ete modifie; les rapports HTML/JSON, les six scans sequentiels et le seuil CVSS >= 7 sont preserves.
 - La phase 2 est techniquement prete pour revue, mais la livraison reste bloquee par Swagger UI/DOMPurify et par la revalidation SCA distante. La phase 3 ne doit commencer qu'apres validation de ces points.
+
+## Validation finale locale - run 49891385072
+
+### Couverture Medication
+
+La suite non-Docker executee localement couvre 56 tests et atteint 54% de lignes. Le seuil JaCoCo de 70% n'a pas ete reduit ni contourne.
+
+L'analyse JaCoCo montre que l'ecart provient principalement des composants dont la couverture est apportee par les tests Testcontainers non executes localement :
+
+| Composant | Lignes non couvertes | Test apportant la couverture attendue |
+|---|---:|---|
+| MedicationSearchRepository | 26 | MedicationSearchIntegrationTest |
+| MedicationFinancialRepository | 7 | MedicationFinancialIntegrationTest |
+| MedicationRepository | 44 | MedicationImportIntegrationTest / MedicationCnopsIntegrationTest |
+| MedicationImportRunner | 42 | MedicationImportIntegrationTest / MedicationCnopsIntegrationTest |
+| MedicationSearchService | 5 | MedicationSearchIntegrationTest |
+
+Ces tests couvrent des requetes PostgreSQL, Flyway, l'import et l'indexation ; ils ne sont pas remplacables fidelement par des tests unitaires sans reduire la valeur de verification. Leur execution CI avec PostgreSQL/Testcontainers doit apporter plus que les 72 lignes necessaires pour depasser 70%. Aucun test unitaire artificiel n'a ete ajoute.
+
+### CVE-2026-53914 - Kotlin
+
+Le rapport du run 49891385072 associait la CVE a `kotlin-stdlib-common:1.9.10`. Le dependency tree actuel resout `kotlin-stdlib-common:1.9.25`.
+
+La source JetBrains et le CVE record precisent que la vulnerabilite concerne la deserialisation non sure des metadonnees du build cache du plugin Kotlin, corrigee en Kotlin 2.4.20. Il s'agit d'une vulnerabilite de toolchain/build, pas d'une execution runtime de `kotlin-stdlib-common`.
+
+Preuves :
+
+- https://www.jetbrains.com/privacy-security/issues-fixed/
+- https://nvd.nist.gov/vuln/detail/CVE-2026-53914
+- le GitHub Advisory identifie `org.jetbrains.kotlin:kotlin-gradle-plugin` comme package concerne ; aucun plugin Gradle Kotlin n'est utilise par `prescription-service`.
+
+Proposition de suppression strictement ciblee, a revoir et a autoriser avant activation :
+
+```xml
+<suppress>
+  <cve>CVE-2026-53914</cve>
+  <sha1>empreinte-du-jar-identifie-dans-le-rapport-a-confirmer</sha1>
+  <notes>Faux positif de scope : le rapport vise kotlin-gradle-plugin/build cache ; la dependance runtime est kotlin-stdlib-common:1.9.25.</notes>
+</suppress>
+```
+
+Ce bloc n'est pas active dans le depot.
+
+Le fichier de revue correspondant est `docs/security/owasp-suppressions-review.xml`.
+Il n'est pas reference par la CI et ne peut pas etre pris en compte par Dependency-Check
+avant approbation explicite du responsable securite. La CVE Swagger UI / DOMPurify
+n'y figure volontairement pas et reste un risque ouvert.
+
+### CVE-2026-0994 - Protobuf
+
+La dependance effectivement resolue est `com.google.protobuf:protobuf-java:4.29.6`. Les sources officielles decrivent la CVE comme une faiblesse du parseur JSON Python `google.protobuf.json_format.ParseDict`, et non de l'implementation Java.
+
+Preuves :
+
+- https://github.com/advisories/GHSA-7gcm-g887-7qv7
+- https://www.cve.org/CVERecord?id=CVE-2026-0994
+- `mvn dependency:tree` confirme uniquement `com.google.protobuf:protobuf-java:4.29.6`.
+
+Proposition de suppression strictement ciblee, a revoir et a autoriser avant activation :
+
+```xml
+<suppress>
+  <cve>CVE-2026-0994</cve>
+  <sha1>empreinte-de-protobuf-java-4.29.6-a-confirmer</sha1>
+  <notes>Faux positif de langage/ecosysteme : l'avis officiel concerne protobuf Python ; le composant Java resolu est protobuf-java:4.29.6.</notes>
+</suppress>
+```
+
+Ce bloc n'est pas active dans le depot.
+
+### Swagger UI / DOMPurify
+
+Les six rapports du run 49891385072 contiennent `swagger-ui-5.36.0.jar` dans les services equipes de Springdoc, mais ne remontent aucune CVE >= 7 pour Swagger UI dans ce run. Cela ne constitue pas une preuve de resolution du blocage DOMPurify connu : le WebJar contient toujours les ressources Swagger UI embarquees et le mapping Dependency-Check/RetireJS n'est pas identique a l'analyse precedente.
+
+Le blocage DOMPurify reste donc ouvert. Aucune distribution alternative, repackage, override non officiel ou suppression de CVE n'a ete applique.
+
+### Validation CI
+
+- `PIPESTATUS[0]` est conserve apres chaque pipeline `mvn | tee`.
+- Le retry du job backend est limite a `auth-service`, trois tentatives maximum.
+- Le retry ne se declenche que sur 429, `Too Many Requests`, reset ou timeout reseau.
+- Les erreurs de compilation, de test ou de couverture sont retournees immediatement.
+- Le job SCA conserve son retry distinct de cinq tentatives uniquement pour HTTP 429.
+- `git diff --check` : PASS.

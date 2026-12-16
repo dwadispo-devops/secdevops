@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppression xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <!--
+      Fichier de revue uniquement.
+      Il n'est pas reference par le workflow CI ni par Dependency-Check.
+      Toute activation exige l'approbation du responsable securite.
+    -->
+    <suppress>
+        <notes><![CDATA[
+            Revue requise le 2027-06-30.
+            Correspondance potentiellement incorrecte : CVE-2026-0994 vise le parseur
+            JSON Python google.protobuf.json_format.ParseDict selon l'avis GitHub
+            GHSA-7gcm-g887-7qv7 et le CVE Record officiel. L'artefact Java exact
+            com.google.protobuf:protobuf-java:4.29.6 ne fournit pas ce parseur Python.
+            Sources : https://github.com/advisories/GHSA-7gcm-g887-7qv7 ;
+            https://www.cve.org/CVERecord?id=CVE-2026-0994.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/com\.google\.protobuf/protobuf-java@4\.29\.6$</packageUrl>
+        <cve>CVE-2026-0994</cve>
+    </suppress>
+
+    <suppress>
+        <notes><![CDATA[
+            Revue requise le 2027-06-30.
+            Correspondance potentiellement incorrecte : CVE-2026-53914 concerne
+            la deserialisation non sure des metadonnees du build cache Kotlin,
+            corrigee dans Kotlin 2.4.20, et l'avis GitHub identifie
+            org.jetbrains.kotlin:kotlin-gradle-plugin comme package concerne.
+            L'artefact exact org.jetbrains.kotlin:kotlin-stdlib-common:1.9.25
+            est une bibliotheque runtime transitive ; aucun plugin Gradle Kotlin
+            n'est utilise par prescription-service.
+            Sources : https://www.jetbrains.com/privacy-security/issues-fixed/ ;
+            https://nvd.nist.gov/vuln/detail/CVE-2026-53914 ;
+            https://github.com/advisories/GHSA-r937-wjx7-w2jp.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlin/kotlin-stdlib-common@1\.9\.25$</packageUrl>
+        <cve>CVE-2026-53914</cve>
+    </suppress>
+</suppression>
