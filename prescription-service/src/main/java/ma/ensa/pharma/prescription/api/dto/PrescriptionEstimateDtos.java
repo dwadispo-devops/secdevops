@@ -2,11 +2,12 @@ package ma.ensa.pharma.prescription.api.dto;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonToken;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.JsonDeserializer;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.ValueDeserializer;
+import tools.jackson.databind.annotation.JsonDeserialize;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -19,8 +20,8 @@ public final class PrescriptionEstimateDtos {
                        @NotNull @Min(1) @Max(10000) @JsonDeserialize(using = WholeQuantity.class) Integer quantity,
                        boolean unitConfirmed) {}
     /** Aucun arrondi silencieux de 1,5 boîte vers 1 ; limité à cet endpoint. */
-    public static class WholeQuantity extends JsonDeserializer<Integer> {
-        @Override public Integer deserialize(JsonParser parser, DeserializationContext context) throws IOException {
+    public static class WholeQuantity extends ValueDeserializer<Integer> {
+        @Override public Integer deserialize(JsonParser parser, DeserializationContext context) throws JacksonException {
             if (parser.currentToken() != JsonToken.VALUE_NUMBER_INT)
                 return context.reportInputMismatch(Integer.class, "Quantité entière attendue");
             return parser.getIntValue();
