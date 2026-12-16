@@ -68,6 +68,25 @@ Les versions de remediation retenues restent sur Java 21. Spring Boot 3.5.16 dem
 
 ## Validation de la remediation
 
+## Analyse du run CI 49621584531
+
+Les six rapports JSON OWASP ont ete telecharges depuis l'artefact `sca-maven-reports`. Les corrections compatibles et disponibles dans Maven Central sont :
+
+| Dependances | Version observee | Version verifiee | CVE >= 7 | Services | Resultat |
+|---|---:|---:|---|---|---|
+| `org.webjars:swagger-ui` | 5.36.0 / DOMPurify 3.4.17 | aucune version > 5.36.0 disponible | CVE-2026-144292 (10.0), CVE-2026-140391 | api-gateway, auth, eureka, medication, pharmacy, prescription | Bloque : aucune version Swagger UI corrigee publiee dans Central ; ne pas supprimer la CVE. |
+| `httpclient5` | 5.5.2 | 5.6.4 | CVE-2026-71290 (9.1) | eureka, prescription | Corrige et resolu par Maven Wrapper. |
+| `httpcore5` | 5.3.6 | 5.4.3 | CVE-2026-54399, CVE-2026-54428 (7.5) | eureka, prescription | Corrige et resolu par Maven Wrapper. |
+| `org.postgresql:postgresql` | 42.7.11 | 42.7.12 | CVE-2026-54291 (8.2) | auth, medication, pharmacy, prescription | Corrige et resolu par Maven Wrapper. |
+| Spring Framework | 6.2.19 | 7.0.9 (OSS) | CVE-2026-47884 a CVE-2026-47893, CVE-2026-59282/59283, CVE-2026-59313 | medication, prescription | Bloque : Boot 3.5.16 est sur Spring 6.2.x ; migration Boot 4 necessaire. Spring 6.2.20 est Enterprise-only. |
+| Kotlin stdlib | 1.9.25 | 2.4.20 | CVE-2026-53914 (9.8 dans le rapport) | prescription | Corrige et resolu par Maven Wrapper ; transitif de Google GenAI. |
+| `protobuf-java` | 3.25.5 | 4.29.6 | CVE-2026-0994 (8.2 dans le rapport) | prescription | Version Java mise a jour et resolue. L'avis officiel concerne le parseur Python ; la correspondance Java du scanner reste a revalider. |
+| Spring AI | 1.1.8 | 2.0.1 OSS / 1.1.9 Enterprise | CVE-2026-47851, CVE-2026-47852, CVE-2026-59318 | prescription | Bloque sans migration : 2.0.1 suit Spring Boot 4 ; 1.1.9 est Enterprise-only. |
+| Spring Security | 6.5.11 | 7.0.7 OSS / 6.5.12 Enterprise | CVE-2026-47841, CVE-2026-41707, CVE-2026-59270 | prescription | Bloque sans migration Boot 4 ou abonnement Enterprise. |
+| Log4j API | 2.24.3 | non requis | CVSS 6.9 | medication, prescription | Sous le seuil CVSS 7 ; conserve dans le rapport, non bloquant. |
+
+La verification officielle confirme notamment que Spring AI 2.0.1 est la correction OSS de la branche 2.x, que Spring Framework 6.2.x ne recoit plus de correctif OSS, et que Spring Security 6.5.12 est Enterprise-only. Les pins appliques ne modifient ni le workflow CI, ni le seuil `-DfailBuildOnCVSS=7`, ni les analyseurs.
+
 ## Corrections du run CI 49618697155
 
 - `swagger-ui` 5.35.1 embarquait DOMPurify 3.4.17 et exposait CVE-2026-144292 (CVSS 10.0). Le WebJar `org.webjars:swagger-ui:5.36.0` est disponible dans Maven Central et est force par dependency management dans les cinq services utilisant Springdoc : `api-gateway`, `auth-service`, `pharmacy-service`, `medication-service` et `prescription-service`.
@@ -86,3 +105,31 @@ Dependency-Check 12.1.8 desactive l'analyseur OSS Index lorsque les identifiants
 - YAML CI : valide; seuil `-DfailBuildOnCVSS=7`, retry 429, scans sequentiels, cache Maven/NVD et rapports individuels conserves.
 - Tests locaux : non concluants dans cet environnement. `auth-service` a ete bloque par une erreur d'ecriture concurrente dans le depot Maven utilisateur; `eureka-server` a atteint la compilation mais a echoue sur l'injection du compilateur `javac`; medication/prescription n'exposent qu'un wrapper Unix `mvnw` sans `mvnw.cmd` sous PowerShell. Aucun resultat de test vert n'est declare.
 - La CI distante n'est pas declaree reussie avant execution d'un nouveau run.
+
+## Phase 2 - Migration Boot 4 des services restants
+
+La migration autorisee de `medication-service` et `prescription-service` est preparee sans changement du workflow CI ni des seuils SCA.
+
+| Composant | Avant | Apres | Verification |
+|---|---:|---:|---|
+| Spring Boot | 3.5.16 | 4.1.2 | POM disponible dans Maven Central; compilation Java 21 OK |
+| Tomcat | 10.1.60 | 11.0.27 | Ligne Tomcat 11 geree par Boot 4; compilation OK |
+| Spring Framework | 6.2.x | 7.0.x gere par Boot 4.1.2 | Les CVE de la ligne 6.2 restent bloquantes tant que ces services restent sous Boot 3 |
+| Spring Cloud | 2025.0.0 (prescription) | 2025.1.5 | BOM resolu; train compatible Boot 4.1.x |
+| Spring AI | 1.1.8 | 2.0.3 | BOM et starters resolus; correction OSS de la branche 1.x/2.x applicable a Boot 4 |
+| Springdoc | 2.8.9 | 3.2.1 | Distribution Boot 4 resolue |
+| Tomcat, JPA, Kafka, Jackson, JWT, Testcontainers | versions gerees Boot 3 | versions gerees Boot 4 | compilation des deux services OK; aucune fonctionnalite metier supprimee |
+
+Les pins deja prepares sont conserves : PostgreSQL `42.7.12`, HttpClient5 `5.6.4`, HttpCore5 `5.4.3`, Kotlin `2.4.20` et Protobuf Java `4.29.6`. Ils sont toujours resolus dans les POM apres alignement Boot 4. La declaration duplicate de `spring-boot-starter-actuator` a ete retiree d'eureka-server.
+
+### Blocage Swagger UI / DOMPurify
+
+Le WebJar officiel `org.webjars:swagger-ui:5.36.0` embarque encore DOMPurify `3.4.17`. DOMPurify corrige la CVE-2026-144292 a partir de `3.5.0`, mais aucune distribution Swagger UI officielle publiee dans Maven Central n'embarque cette version corrigee. Aucun override local, repackage non officiel ou suppression de CVE n'est applique : la CVE CVSS 10 reste donc un blocage CI a traiter lorsqu'une distribution officielle verifiable sera disponible.
+
+### Validation de phase 2
+
+- JDK Temurin 21.0.12.1 avec `javac` et Maven 3.9.16 disponibles.
+- Compilation `-DskipTests compile` reussie pour les six services.
+- Les tests n'ont pas ete relances, car ils peuvent necessiter les services externes et Docker, explicitement hors perimetre.
+- Le workflow CI n'a pas ete modifie; les rapports HTML/JSON, les six scans sequentiels et le seuil CVSS >= 7 sont preserves.
+- La phase 2 est techniquement prete pour revue, mais la livraison reste bloquee par Swagger UI/DOMPurify et par la revalidation SCA distante. La phase 3 ne doit commencer qu'apres validation de ces points.
