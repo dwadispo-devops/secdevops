@@ -58,7 +58,7 @@ jobs:
   backend:
     needs: changes
     if: needs.changes.outputs.backend != '[]'
-    name: test (${{ matrix.service }})
+    name: test + SAST (${{ matrix.service }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -173,6 +173,7 @@ jobs:
           retention-days: 7
 
   frontend:
+    name: frontend (test + SAST)
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
