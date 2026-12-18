@@ -38,6 +38,11 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
 		</dependency>
+		<dependency>
+		    <groupId>io.micrometer</groupId>
+		    <artifactId>micrometer-registry-prometheus</artifactId>
+		    <scope>runtime</scope>
+		</dependency>
         <!-- TS07 : page Swagger unique de tous les services -->
         <dependency>
             <groupId>org.springdoc</groupId>
