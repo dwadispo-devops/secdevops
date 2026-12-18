@@ -94,7 +94,11 @@ public class PrescriptionStorageService {
     /** Suppression de l'image à la demande du patient (droit de suppression, ENF05). */
     @Transactional
     public void deleteImage(UUID patientId, UUID prescriptionId) {
-        Prescription prescription = findOwnedWithImage(patientId, prescriptionId);
+        // Même verrou pessimiste que StoredReadingService.read() : sérialise lecture et suppression.
+        Prescription prescription = prescriptionRepository.lockById(prescriptionId)
+                .filter(p -> p.belongsTo(patientId))
+                .filter(Prescription::hasImage)
+                .orElseThrow(PrescriptionException::notFound);
         imageRepository.deleteById(prescriptionId);
         prescription.markImageDeleted();
         prescriptionRepository.save(prescription);
