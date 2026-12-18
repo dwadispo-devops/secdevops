@@ -43,10 +43,7 @@ public class SpringAiVisionReader implements VisionReader {
                                 .media(MimeTypeUtils.IMAGE_PNG, new ByteArrayResource(png)))
                         .call()
                         .entity(VisionExtraction.class);
-                if (extraction == null) {
-                    throw new IllegalStateException("Réponse vide du modèle");
-                }
-                return extraction;
+                return validateExtraction(extraction);
             } catch (RuntimeException e) {
                 Throwable root = rootCause(e);
                 if (isInvalidJson(root) && attempt < MAX_ATTEMPTS) {
@@ -62,6 +59,19 @@ public class SpringAiVisionReader implements VisionReader {
                 throw PrescriptionException.visionUnavailable(e);
             }
         }
+    }
+
+    static VisionExtraction validateExtraction(VisionExtraction extraction) {
+        if (extraction == null || extraction.medications() == null) {
+            throw new IllegalStateException("Structure JSON du modèle invalide");
+        }
+        if (extraction.medications().size() > 100) {
+            throw new IllegalStateException("Nombre de médicaments excessif");
+        }
+        if (!extraction.prescriptionDetected() && !extraction.medications().isEmpty()) {
+            throw new IllegalStateException("Réponse incohérente : médicaments sans ordonnance détectée");
+        }
+        return extraction;
     }
 
     static Throwable rootCause(Throwable e) {

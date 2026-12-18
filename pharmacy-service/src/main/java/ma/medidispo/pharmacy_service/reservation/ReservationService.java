@@ -1,5 +1,8 @@
 package ma.medidispo.pharmacy_service.reservation;
 
+import ma.medidispo.pharmacy_service.review.PrescriptionClient;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,12 +28,19 @@ public class ReservationService {
     private final ReservationRepository repository;
     private final PickupCodeGenerator codes;
 
-    private final ma.medidispo.pharmacy_service.notification.NotificationService notifications;
+    private static final Logger log = LoggerFactory.getLogger(ReservationService.class);
 
-    public ReservationService(ma.medidispo.pharmacy_service.notification.NotificationService notifications, ReservationRepository repository, PickupCodeGenerator codes) {
+    private final ma.medidispo.pharmacy_service.notification.NotificationService notifications;
+    private final PrescriptionClient prescriptionClient;
+
+    public ReservationService(ma.medidispo.pharmacy_service.notification.NotificationService notifications,
+                              ReservationRepository repository,
+                              PickupCodeGenerator codes,
+                              PrescriptionClient prescriptionClient) {
         this.notifications = notifications;
         this.repository = repository;
         this.codes = codes;
+        this.prescriptionClient = prescriptionClient;
     }
 
     @Transactional
@@ -111,6 +121,9 @@ public class ReservationService {
     public ReservationRepository.ValidatedPickup validatePickup(UUID ownerUserId, UUID pharmacyId, UUID reservationId) {
         var validated = repository.markAsPickedUp(ownerUserId, pharmacyId, reservationId);
         if (validated.isPresent()) {
+            // La tâche de purge est persistée dans la transaction du retrait.
+            repository.enqueueImagePurge(
+                validated.get().id(), validated.get().patientId(), validated.get().requestId());
             notifications.retrait(validated.get().id()); // US14
             return validated.get();
         }
@@ -132,5 +145,24 @@ public class ReservationService {
     @Scheduled(fixedDelayString = "${reservation.expiration.delai-ms:60000}")
     public void expirer() {
         repository.expireDue();
+    }
+
+    /**
+     * SEC07 : traite les purges en attente, y compris celles créées après expiration.
+     * L'appel HTTP est effectué hors transaction ; une panne laisse la tâche réessayable.
+     */
+    @Scheduled(fixedDelayString = "${reservation.image-purge.retry-delay-ms:60000}")
+    public void retryPendingImagePurges() {
+        for (var purge : repository.claimDueImagePurges(50)) {
+            try {
+                prescriptionClient.purgeImage(purge.patientId(), purge.prescriptionId());
+                repository.markImagePurgeCompleted(purge.reservationId());
+            } catch (Exception ex) {
+                repository.recordImagePurgeFailure(
+                    purge.reservationId(), ex.getClass().getSimpleName());
+                log.warn("Échec de purge pour la réservation {} : {}",
+                    purge.reservationId(), ex.getClass().getSimpleName());
+            }
+        }
     }
 }

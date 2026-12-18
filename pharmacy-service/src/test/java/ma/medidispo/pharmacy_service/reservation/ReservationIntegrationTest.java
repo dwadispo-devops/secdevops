@@ -119,6 +119,31 @@ class ReservationIntegrationTest {
         reserver(request, disponible, token(patient, "PATIENT")).andExpect(status().isCreated());
     }
 
+    @Test
+    void expirationAvecOrdonnanceProgrammePurgeImage_SEC07() throws Exception {
+        UUID prescriptionId = UUID.randomUUID();
+        jdbc.update("UPDATE availability_requests SET prescription_id = ? WHERE id = ?",
+                prescriptionId, request);
+
+        reserver(request, disponible, token(patient, "PATIENT")).andExpect(status().isCreated());
+        UUID reservationId = jdbc.queryForObject(
+                "SELECT id FROM reservations WHERE request_id = ?", UUID.class, request);
+
+        jdbc.update("UPDATE reservations SET expires_at = now() - interval '1 minute' WHERE id = ?",
+                reservationId);
+
+        service.expirer();
+        service.expirer();
+
+        Integer count = jdbc.queryForObject("""
+                SELECT count(*) FROM reservation_image_purge_outbox
+                WHERE reservation_id = ? AND patient_id = ? AND prescription_id = ?
+                  AND completed_at IS NULL
+                """, Integer.class, reservationId, patient, prescriptionId);
+
+        assertThat(count).isEqualTo(1);
+    }
+
     @Test void reservationCreeeParLePatientEncoreRetirableApresQuatreVingtDixMinutes() throws Exception {
         reserver(request, disponible, token(patient, "PATIENT")).andExpect(status().isCreated());
         jdbc.update("UPDATE reservations SET created_at = now() - interval '90 minutes', expires_at = now() + interval '30 minutes' WHERE request_id = ?", request);

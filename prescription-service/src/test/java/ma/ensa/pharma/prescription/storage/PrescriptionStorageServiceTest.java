@@ -126,7 +126,7 @@ class PrescriptionStorageServiceTest {
     @Test
     void supprimeLImage() {
         Prescription p = new Prescription(patient, DetectedFileType.PNG, PNG.length);
-        when(prescriptions.findById(p.getId())).thenReturn(Optional.of(p));
+        when(prescriptions.lockById(p.getId())).thenReturn(Optional.of(p));
 
         service.deleteImage(patient, p.getId());
 
@@ -140,7 +140,7 @@ class PrescriptionStorageServiceTest {
     void deleteImage_supprimeUniquementImageEtReinitialiseLecture_ordonnanceConservee() {
         Prescription p = new Prescription(patient, DetectedFileType.PNG, PNG.length);
         p.storeReading(new byte[]{1, 2}, new byte[]{3, 4});
-        when(prescriptions.findById(p.getId())).thenReturn(Optional.of(p));
+        when(prescriptions.lockById(p.getId())).thenReturn(Optional.of(p));
 
         service.deleteImage(patient, p.getId());
 
