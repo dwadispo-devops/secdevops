@@ -59,7 +59,6 @@ Ce cas illustre la boucle de rétroaction DevOps : la supervision a révélé un
 
 ## 8. Limites et suite
 
-- Applications Argo CD à plusieurs sources (`logging-loki`, `logging-alloy`) : la révision est dans un autre champ (`revisions`), le message de déploiement n'est pas envoyé. Amélioration possible du modèle.
 - Équipe à inviter dans l'espace Slack et dans les deux salons.
 - Le réglage du contrôleur de notifications (1 réplique) sera intégré au provisionnement Ansible (OPS05).
 - Capacité de la VM : 4 CPU suffisent au repos (environ 50 %), mais saturent lors de redémarrages simultanés. Recommandation : 6 CPU.
@@ -67,3 +66,36 @@ Ce cas illustre la boucle de rétroaction DevOps : la supervision a révélé un
 ## 9. Preuves
 
 `captures/OPS04/` : espace et salons Slack, permission unique de l'application, webhooks (adresses masquées), messages de test, CI avec amtool, configuration d'Alertmanager active, alertes réelles ALERTE et RÉSOLU, notifications de déploiement.
+
+## 9. App of Apps : plus aucun kubectl apply manuel
+
+Avant, les applications du dossier `argocd/` du dépôt de déploiement étaient appliquées à la main (`kubectl apply`). Une modification fusionnée dans Git n'était donc pas appliquée automatiquement.
+
+Mise en place du modèle standard App of Apps (PR secdevops-deploiement #10) :
+
+| Élément | Rôle |
+|---|---|
+| `bootstrap/racine.yaml` | application racine `dwadispo-racine`, qui surveille le dossier `argocd/` |
+| `prune: true` | un fichier supprimé de `argocd/` supprime l'application correspondante |
+| `selfHeal: true` | une modification manuelle est annulée : Git reste l'unique source de vérité |
+| CI | `kubeconform` valide aussi le dossier `bootstrap/` |
+
+La racine gère 5 ressources : `argocd-notifications-cm`, `dwadispo-staging`, `monitoring`, `logging-loki`, `logging-alloy`. Elle est placée hors du dossier `argocd/` pour ne pas se gérer elle-même. Seul son bootstrap (`kubectl apply -f bootstrap/racine.yaml`, une seule fois) reste manuel ; il sera réalisé par Ansible (OPS05).
+
+### Démonstration : correction des notifications uniquement par Git
+
+Les applications à plusieurs sources (`logging-loki`, `logging-alloy`) n'envoyaient aucun message de déploiement : leur révision unique est vide (elle est dans `revisions`), et le déclencheur `oncePer` basé sur cette révision considérait le message comme déjà envoyé.
+
+Correction (PR secdevops-deploiement #11) :
+
+- le modèle affiche `revisions` quand `revision` est vide ;
+- `oncePer` utilise la date de fin de synchronisation (`operationState.finishedAt`).
+
+| Étape | Heure |
+|---|---|
+| merge de la PR #11 | 21:14:32 |
+| configuration appliquée par la racine, sans kubectl apply | 21:17:22 |
+| premier message de déploiement de `logging-loki` | 21:17:13 |
+| premier message de déploiement de `logging-alloy` | 21:17:44 |
+
+Les applications déjà annoncées (`dwadispo-staging`, `monitoring`) n'ont pas reçu de doublon.
