@@ -4,7 +4,7 @@ import { Page, expect } from '@playwright/test';
 export const MOT_DE_PASSE = 'E2e-DwaDispo-2026';
 
 export function emailUnique(prefixe = 'e2e.patient'): string {
-  return `${prefixe}.${Date.now()}.${Math.floor(Math.random() * 10000)}@test.ma`;
+  return `${prefixe}.${Date.now()}.${Math.floor(Math.random() * 10000)}@example.com`;
 }
 
 /** Inscription par le formulaire : le site connecte le patient et l'envoie sur /scan. */
@@ -28,4 +28,9 @@ export async function connecter(page: Page, email: string, motDePasse = MOT_DE_P
 
 export function jeton(page: Page): Promise<string | null> {
   return page.evaluate(() => sessionStorage.getItem('access_token'));
+}
+
+export async function verifierConnecte(page: Page) {
+  await page.getByRole('button', { name: 'Ouvrir le menu' }).click();
+  await expect(page.getByRole('link', { name: 'Mon profil' })).toBeVisible();
 }
