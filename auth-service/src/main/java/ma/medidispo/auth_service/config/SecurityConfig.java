@@ -41,7 +41,7 @@ public class SecurityConfig {
                 .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/internal/users/*/contact").permitAll()
                 // DO06 : santé (liveness / readiness) et informations du service, sans jeton
-                .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
+                .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**", "/actuator/info", "/actuator/prometheus").permitAll()
                 // US20 : mon profil, pour tout utilisateur connecté
                 .requestMatchers("/api/auth/me", "/api/auth/me/**").authenticated()
                 .anyRequest().authenticated()

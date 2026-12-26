@@ -1,5 +1,6 @@
 package ma.ensa.pharma.prescription.storage;
 
+import java.util.Arrays;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -66,5 +67,26 @@ public class ImageEncryptionService {
 
     /** Résultat du chiffrement : l'IV (non secret) + les données chiffrées. */
     public record EncryptedData(byte[] iv, byte[] cipherText) {
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof EncryptedData that
+                    && Arrays.equals(iv, that.iv)
+                    && Arrays.equals(cipherText, that.cipherText);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * Arrays.hashCode(iv) + Arrays.hashCode(cipherText);
+        }
+
+        @Override
+        public String toString() {
+            return "EncryptedData[iv=" + taille(iv) + ", cipherText=" + taille(cipherText) + "]";
+        }
+
+        private static String taille(byte[] octets) {
+            return octets == null ? "null" : octets.length + " octets";
+        }
     }
 }

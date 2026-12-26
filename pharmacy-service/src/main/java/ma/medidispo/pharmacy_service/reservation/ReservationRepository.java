@@ -34,19 +34,34 @@ public class ReservationRepository {
     }
 
     public int expireDue() {
-        // RG03 + US14 : expire les réservations dépassées et prévient chaque patient, en une seule requête.
-        return jdbc.update("""
+        // SEC07 : changement de statut, notification et mise en file de purge dans une même instruction SQL.
+        return jdbc.queryForObject("""
             WITH expirees AS (
-                UPDATE reservations SET status = 'EXPIREE'
+                UPDATE reservations
+                SET status = 'EXPIREE'
                 WHERE status = 'ACTIVE' AND expires_at <= now()
-                RETURNING patient_id, request_id
+                RETURNING id AS reservation_id, patient_id, request_id
+            ),
+            notifications_creees AS (
+                INSERT INTO notifications (user_id, type, title, message, link)
+                SELECT patient_id, 'RESERVATION_EXPIREE', 'Réservation expirée',
+                       'Votre code de retrait n''a pas été utilisé dans les deux heures. Vous pouvez réserver à nouveau.',
+                       '/suivi-demande/' || request_id
+                FROM expirees
+                RETURNING user_id
+            ),
+            purges_creees AS (
+                INSERT INTO reservation_image_purge_outbox
+                    (reservation_id, patient_id, prescription_id)
+                SELECT e.reservation_id, e.patient_id, a.prescription_id
+                FROM expirees e
+                JOIN availability_requests a ON a.id = e.request_id
+                WHERE a.prescription_id IS NOT NULL
+                ON CONFLICT (reservation_id) DO NOTHING
+                RETURNING reservation_id
             )
-            INSERT INTO notifications (user_id, type, title, message, link)
-            SELECT patient_id, 'RESERVATION_EXPIREE', 'Réservation expirée',
-                   'Votre code de retrait n''a pas été utilisé dans les deux heures. Vous pouvez réserver à nouveau.',
-                   '/suivi-demande/' || request_id
-            FROM expirees
-            """);
+            SELECT count(*) FROM expirees
+            """, Integer.class);
     }
 
     public boolean requestBelongs(UUID patient, UUID request) {
@@ -227,5 +242,69 @@ public class ReservationRepository {
         String sql = "SELECT prescription_id FROM availability_requests WHERE id = ?";
         return jdbc.query(sql, (rs, n) -> rs.getObject("prescription_id", UUID.class), requestId)
                 .stream().filter(java.util.Objects::nonNull).findFirst();
+    }
+
+    /** Tâche de purge créée dans la même transaction que la validation du retrait. */
+    public void enqueueImagePurge(UUID reservationId, UUID patientId, UUID requestId) {
+        jdbc.update("""
+            INSERT INTO reservation_image_purge_outbox
+                (reservation_id, patient_id, prescription_id)
+            SELECT ?, ?, prescription_id
+            FROM availability_requests
+            WHERE id = ? AND prescription_id IS NOT NULL
+            ON CONFLICT (reservation_id) DO NOTHING
+            """, reservationId, patientId, requestId);
+    }
+
+    public record PendingImagePurge(UUID reservationId, UUID patientId, UUID prescriptionId) {}
+
+    /**
+     * Réserve atomiquement un lot de purges à traiter.
+     * Le verrou expire après deux minutes si le processus s'arrête brutalement.
+     */
+    public List<PendingImagePurge> claimDueImagePurges(int limit) {
+        return jdbc.query("""
+            WITH candidates AS (
+                SELECT reservation_id
+                FROM reservation_image_purge_outbox
+                WHERE completed_at IS NULL
+                  AND next_attempt_at <= now()
+                  AND (locked_until IS NULL OR locked_until < now())
+                ORDER BY next_attempt_at, created_at
+                LIMIT ?
+                FOR UPDATE SKIP LOCKED
+            )
+            UPDATE reservation_image_purge_outbox p
+            SET locked_until = now() + interval '2 minutes'
+            FROM candidates c
+            WHERE p.reservation_id = c.reservation_id
+            RETURNING p.reservation_id, p.patient_id, p.prescription_id
+            """, (rs, n) -> new PendingImagePurge(
+                rs.getObject("reservation_id", UUID.class),
+                rs.getObject("patient_id", UUID.class),
+                rs.getObject("prescription_id", UUID.class)
+            ), limit);
+    }
+
+    public void markImagePurgeCompleted(UUID reservationId) {
+        jdbc.update("""
+            UPDATE reservation_image_purge_outbox
+            SET completed_at = COALESCE(completed_at, now()),
+                locked_until = NULL,
+                last_error = NULL
+            WHERE reservation_id = ?
+            """, reservationId);
+    }
+
+    /** Réessaie une minute plus tard ; seul le type d'erreur est conservé, jamais son contenu. */
+    public void recordImagePurgeFailure(UUID reservationId, String errorType) {
+        jdbc.update("""
+            UPDATE reservation_image_purge_outbox
+            SET attempts = attempts + 1,
+                next_attempt_at = now() + interval '1 minute',
+                locked_until = NULL,
+                last_error = ?
+            WHERE reservation_id = ? AND completed_at IS NULL
+            """, errorType, reservationId);
     }
 }

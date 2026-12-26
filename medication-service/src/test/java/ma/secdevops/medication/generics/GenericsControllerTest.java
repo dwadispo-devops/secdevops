@@ -5,8 +5,8 @@ import ma.secdevops.medication.generics.GenericsResponse.Comparison;
 import ma.secdevops.medication.generics.GenericsResponse.Product;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
@@ -28,7 +28,7 @@ class GenericsControllerTest {
     @Autowired
     MockMvc mvc;
 
-    @MockBean
+    @MockitoBean
     GenericsService service;
 
     @Test
@@ -40,7 +40,7 @@ class GenericsControllerTest {
                 "POUDRE POUR SUSPENSION BUVABLE", "1 BOITE 24 SACHET", new BigDecimal("167.00"),
                 new BigDecimal("6.96"), 33, Comparison.PAR_UNITE, 70, false);
         when(service.cheaperGenerics(AUGMENTIN, 10))
-                .thenReturn(new GenericsResponse(ref, List.of(zamox), null, GenericsResponse.SOURCE));
+                .thenReturn(new GenericsResponse(ref, List.of(zamox), null, GenericsResponse.CATALOGUE_SOURCE));
 
         mvc.perform(get("/api/medications/{code}/generiques", AUGMENTIN))
                 .andExpect(status().isOk())
@@ -49,7 +49,7 @@ class GenericsControllerTest {
                 .andExpect(jsonPath("$.generiques[0].prixUnitaire").value(6.96))
                 .andExpect(jsonPath("$.generiques[0].economiePourcent").value(33))
                 .andExpect(jsonPath("$.generiques[0].comparaison").value("PAR_UNITE"))
-                .andExpect(jsonPath("$.source").value(GenericsResponse.SOURCE));
+                .andExpect(jsonPath("$.source").value(GenericsResponse.CATALOGUE_SOURCE));
     }
 
     @Test

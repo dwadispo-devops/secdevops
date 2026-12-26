@@ -49,14 +49,14 @@ public class GenericsService {
                 ref.presentation(), ref.ppv(), money(refUnitPrice), ref.tauxRemboursement(), ref.princepsGenerique());
 
         if (ref.dci1() == null || ref.dci1().isBlank()) {
-            return new GenericsResponse(reference, List.of(), NO_DCI, GenericsResponse.SOURCE);
+            return new GenericsResponse(reference, List.of(), NO_DCI, GenericsResponse.CATALOGUE_SOURCE);
         }
         if (ref.ppv() == null) {
-            return new GenericsResponse(reference, List.of(), NO_PRICE, GenericsResponse.SOURCE);
+            return new GenericsResponse(reference, List.of(), NO_PRICE, GenericsResponse.CATALOGUE_SOURCE);
         }
         List<String> refDose = GenericsRules.doseKey(ref);
         if (refDose == null) {
-            return new GenericsResponse(reference, List.of(), NO_DOSE, GenericsResponse.SOURCE);
+            return new GenericsResponse(reference, List.of(), NO_DOSE, GenericsResponse.CATALOGUE_SOURCE);
         }
         String refDci = GenericsRules.dciKey(ref.dci1());
         String refForm = GenericsRules.formKey(ref.forme());
@@ -88,7 +88,7 @@ public class GenericsService {
                 .map(o -> toDto(ref, o))
                 .toList();
         return new GenericsResponse(reference, generics, generics.isEmpty() ? NONE_CHEAPER : null,
-                GenericsResponse.SOURCE);
+                GenericsResponse.CATALOGUE_SOURCE);
     }
 
     /** @return l'offre si le générique est strictement moins cher, sinon null (ou si non comparable). */

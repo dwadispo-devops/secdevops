@@ -21,7 +21,7 @@ public record GenericsResponse(
         String source
 ) {
 
-    public static final String SOURCE = "Catalogue CNOPS 2014 – prix publics indicatifs";
+    public static final String CATALOGUE_SOURCE = "Catalogue CNOPS 2014 – prix publics indicatifs";
 
     @Schema(description = "Médicament de départ")
     public record Product(

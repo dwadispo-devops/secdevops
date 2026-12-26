@@ -5,8 +5,10 @@
 .us10/
 *.env
 infra/.env
+.env.*
 !.env.example
 application-local.properties
+application-local.*
 *.pem
 *.key
 id_rsa*

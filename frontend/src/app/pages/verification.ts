@@ -337,7 +337,7 @@ export class VerificationPage {
 
   protected continuer(): void {
     if (this.service.peutContinuer()) {
-      this.router.navigateByUrl('/demande-disponibilite');
+      void this.router.navigateByUrl('/demande-disponibilite');
     }
   }
 }

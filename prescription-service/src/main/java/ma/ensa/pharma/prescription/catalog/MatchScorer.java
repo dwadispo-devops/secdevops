@@ -39,7 +39,7 @@ public class MatchScorer {
     static final double UNKNOWN_FORM = 0.5;
 
     private static final Pattern DOSE = Pattern.compile(
-            "(\\d+(?:[.,]\\d+)?)\\s*(mg|g|µg|mcg|ug|ui|%|ml)?", Pattern.CASE_INSENSITIVE);
+            "(\\d+(?:[.,]\\d+)?)\\s*(mg|g|µg|mcg|ug|ui|%|ml)?", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     /** Formes reconnues, dans l'ordre de priorité ; chaque forme a ses mots-clés (texte normalisé). */
     private static final String[][] FORMS = {

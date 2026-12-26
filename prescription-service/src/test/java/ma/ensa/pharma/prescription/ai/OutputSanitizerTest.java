@@ -85,6 +85,14 @@ class OutputSanitizerTest {
     }
 
     @Test
+    void ignoresMedicationsWhenNoPrescriptionIsDetected() {
+        List<ReadLine> lines = sanitizer.sanitize(new VisionExtraction(false,
+                List.of(med("DOLIPRANE", "1 g", 1, false))));
+
+        assertThat(lines).isEmpty();
+    }
+
+    @Test
     void handlesNullExtraction() {
         assertThat(sanitizer.sanitize(null)).isEmpty();
         assertThat(sanitizer.sanitize(new VisionExtraction(false, null))).isEmpty();

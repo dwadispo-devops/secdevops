@@ -11,6 +11,7 @@ test('TS07 : chaque service publie sa documentation via la gateway', async ({ re
 });
 
 test('TS07 : la page Swagger unique propose les 4 services', async ({ page }) => {
+  test.skip(process.env['E2E_SWAGGER_UI'] === 'false', 'page Swagger désactivée sur cet environnement (SWAGGER_ENABLED=false)');
   await page.goto(`${API}/swagger-ui.html`);
   await expect(page.getByLabel('Select a definition').locator('option')).toHaveCount(4);
   await expect(page.getByText(/DwaDispo - Pharmacies/).first()).toBeVisible();

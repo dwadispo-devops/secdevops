@@ -22,7 +22,7 @@ export default defineConfig({
     video: 'retain-on-failure',
   },
   // Lance `ng serve` s'il ne tourne pas déjà (réutilisé sinon), et attend qu'il réponde
-  webServer: {
+  webServer: process.env['E2E_BASE_URL'] ? undefined : {
     command: 'npx ng serve --port 4200',
     url: 'http://localhost:4200',
     reuseExistingServer: true,

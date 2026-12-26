@@ -37,7 +37,8 @@ public class OutputSanitizer {
 
     public List<ReadLine> sanitize(VisionExtraction extraction) {
         List<ReadLine> lines = new ArrayList<>();
-        if (extraction == null || extraction.medications() == null) {
+        if (extraction == null || !extraction.prescriptionDetected()
+                || extraction.medications() == null) {
             return lines;
         }
         for (ExtractedMedication med : extraction.medications()) {

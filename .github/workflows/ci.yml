@@ -6,6 +6,9 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [develop, main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
   workflow_dispatch:
 
 concurrency:
@@ -58,7 +61,7 @@ jobs:
   backend:
     needs: changes
     if: needs.changes.outputs.backend != '[]'
-    name: test (${{ matrix.service }})
+    name: test + SAST (${{ matrix.service }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -69,14 +72,78 @@ jobs:
         service: ${{ fromJSON(needs.changes.outputs.backend) }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
           cache-dependency-path: ${{ matrix.service }}/pom.xml
+      - name: Vérifier les secrets Docker Hub
+        if: contains('auth-service medication-service prescription-service pharmacy-service', matrix.service)
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          test -n "$DOCKERHUB_USERNAME" || { echo "Secret GitHub DOCKERHUB_USERNAME manquant" >&2; exit 1; }
+          test -n "$DOCKERHUB_TOKEN" || { echo "Secret GitHub DOCKERHUB_TOKEN manquant" >&2; exit 1; }
+      - name: Authentifier Docker Hub pour Testcontainers
+        if: contains('auth-service medication-service prescription-service pharmacy-service', matrix.service)
+        uses: docker/login-action@v3
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Vérifier les images Docker Testcontainers
+        if: contains('auth-service medication-service prescription-service pharmacy-service', matrix.service)
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker pull testcontainers/ryuk:0.12.0
+          docker pull testcontainers/ryuk:0.14.0
+          case "${{ matrix.service }}" in
+            auth-service|medication-service) docker pull postgres:16-bookworm ;;
+            prescription-service) docker pull pgvector/pgvector:pg16 ;;
+            pharmacy-service) docker pull postgis/postgis:16-3.5 ;;
+          esac
       - name: Tests et couverture
-        run: mvn --batch-mode --no-transfer-progress -f "${{ matrix.service }}/pom.xml" test
+        shell: bash
+        run: |
+          set -uo pipefail
+          log_file="${RUNNER_TEMP}/maven-${{ matrix.service }}.log"
+          attempts=1
+          max_attempts=3
+          while true; do
+            : > "$log_file"
+            set +e
+            mvn --batch-mode --no-transfer-progress -f "${{ matrix.service }}/pom.xml" test 2>&1 | tee "$log_file"
+            status=${PIPESTATUS[0]}
+            set -e
+            if [ "$status" -eq 0 ]; then
+              exit 0
+            fi
+            if [ "${{ matrix.service }}" != "auth-service" ] || [ "$attempts" -ge "$max_attempts" ] || ! grep -qE '(^|[^0-9])429([^0-9]|$)|Too Many Requests|Connection reset|Connection timed out' "$log_file"; then
+              exit "$status"
+            fi
+            delay=$((30 * 2 ** (attempts - 1)))
+            echo "Transient Maven Central network error for auth-service; retry ${attempts}/${max_attempts} in ${delay}s" >&2
+            sleep "$delay"
+            attempts=$((attempts + 1))
+          done
+      - name: Analyse SonarQube (quality gate bloquante)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SERVICE: ${{ matrix.service }}
+        run: >-
+          mvn --batch-mode --no-transfer-progress -U -f "$SERVICE/pom.xml"
+          org.sonarsource.scanner.maven:sonar-maven-plugin:5.8.0.7211:sonar
+          -Dsonar.host.url=https://sonarcloud.io
+          -Dsonar.organization=dwadispo-devops
+          -Dsonar.projectKey="dwadispo-devops_$SERVICE"
+          -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+          -Dsonar.qualitygate.wait=${{ github.event_name == 'pull_request' }}
       - name: Résumé de la couverture
         if: always()
         env:
@@ -109,6 +176,7 @@ jobs:
           retention-days: 7
 
   frontend:
+    name: frontend (test + SAST)
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
@@ -120,13 +188,23 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --prefer-offline --no-audit --no-fund
-      - run: npx ng test --watch=false
+      - run: npx ng test --watch=false --coverage --coverage-reporters=lcov
+      - name: Analyse SonarQube (quality gate bloquante)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        uses: SonarSource/sonarqube-scan-action@v8
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          projectBaseDir: frontend
+          args: -Dsonar.qualitygate.wait=${{ github.event_name == 'pull_request' }}
       - run: npm run build
 
   secrets:
@@ -136,14 +214,174 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - run: docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/repo ghcr.io/gitleaks/gitleaks:latest git /repo --no-banner --redact
+      - name: Préparer le répertoire de rapport SARIF
+        run: mkdir -p "$RUNNER_TEMP/gitleaks"
+      - name: Scan Gitleaks
+        run: |
+          docker run --rm -u "$(id -u):$(id -g)" \
+            -v "$PWD":/repo \
+            -v "$RUNNER_TEMP/gitleaks":/report \
+            ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git /repo --config /repo/.gitleaks.toml --no-banner --redact \
+            -f sarif -r /report/gitleaks.sarif
+      - name: Publier le rapport SARIF
+        if: always() && github.event.pull_request.head.repo.fork != true
+        uses: github/codeql-action/upload-sarif@v4
+        continue-on-error: true
+        with:
+          sarif_file: ${{ runner.temp }}/gitleaks/gitleaks.sarif
+          category: gitleaks
+
+  sca-maven:
+    name: SCA Maven (séquentiel)
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: |
+            api-gateway/pom.xml
+            auth-service/pom.xml
+            eureka-server/pom.xml
+            medication-service/pom.xml
+            pharmacy-service/pom.xml
+            prescription-service/pom.xml
+
+      - name: Restaurer le cache OWASP Dependency-Check
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: dependency-check-data-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            dependency-check-data-${{ runner.os }}-
+
+      - name: Vérifier Maven et préparer les scans
+        run: |
+          set -euo pipefail
+          mvn --version
+          test -n "${NVD_API_KEY:-}" || { echo "NVD_API_KEY est requis" >&2; exit 1; }
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+
+      - name: Initialiser la base NVD
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: >-
+          mvn --batch-mode --no-transfer-progress
+          org.owasp:dependency-check-maven:12.1.8:update-only
+          -DnvdApiKeyEnvironmentVariable=NVD_API_KEY
+          -DdataDirectory="$HOME/.m2/repository/org/owasp/dependency-check-data"
+
+      - name: OWASP Dependency-Check séquentiel avec retry 429
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          services=(api-gateway auth-service eureka-server medication-service pharmacy-service prescription-service)
+          failed=0
+          for service in "${services[@]}"; do
+            echo "::group::SCA Maven ${service}"
+            log_file="${RUNNER_TEMP}/sca-${service}.log"
+            success=0
+            for attempt in 1 2 3 4 5; do
+              : > "$log_file"
+              set +e
+              mvn --batch-mode --no-transfer-progress \
+                -f "${service}/pom.xml" \
+                org.owasp:dependency-check-maven:12.1.8:check \
+                -DnvdApiKeyEnvironmentVariable=NVD_API_KEY \
+                -DdataDirectory="$HOME/.m2/repository/org/owasp/dependency-check-data" \
+                -DautoUpdate=false \
+                -DsuppressionFiles="${GITHUB_WORKSPACE}/docs/security/owasp-suppressions-review.xml" \
+                -DfailBuildOnCVSS=7 \
+                -Dformats=HTML,JSON 2>&1 | tee "$log_file"
+              status=${PIPESTATUS[0]}
+              set -e
+              if [ "$status" -eq 0 ]; then
+                success=1
+                break
+              fi
+              if ! grep -qE '(^|[^0-9])429([^0-9]|$)|Too Many Requests' "$log_file"; then
+                break
+              fi
+              if [ "$attempt" -lt 5 ]; then
+                delay=$((30 * 2 ** (attempt - 1)))
+                echo "HTTP 429 détecté pour ${service}; nouvelle tentative dans ${delay}s (tentative ${attempt}/5)" >&2
+                sleep "$delay"
+              fi
+            done
+            if [ "$success" -ne 1 ]; then
+              failed=1
+              echo "Échec SCA conservé pour ${service}; le scan suivant continue." >&2
+            fi
+            echo "::endgroup::"
+          done
+          exit "$failed"
+
+      - name: Sauvegarder la base NVD actualisée
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: dependency-check-data-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+
+      - name: Rapports SCA Maven
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sca-maven-reports
+          path: |
+            api-gateway/target/dependency-check-report.*
+            auth-service/target/dependency-check-report.*
+            eureka-server/target/dependency-check-report.*
+            medication-service/target/dependency-check-report.*
+            pharmacy-service/target/dependency-check-report.*
+            prescription-service/target/dependency-check-report.*
+          if-no-files-found: warn
+          retention-days: 7
+
+  sca-npm:
+    name: SCA npm
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: npm audit
+        run: npm audit --audit-level=high --json > npm-audit-report.json
+
+      - name: Rapport SCA npm
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sca-npm
+          path: frontend/npm-audit-report.json
+          retention-days: 7
 
   package:
-    needs: [changes, backend, frontend, secrets]
+    needs: [changes, backend, frontend, secrets, sca-maven, sca-npm]
     if: ${{ !failure() && !cancelled() && needs.changes.outputs.images != '[]' }}
     name: package (${{ matrix.service }})
     runs-on: ubuntu-latest
@@ -151,12 +389,14 @@ jobs:
     permissions:
       contents: read
       packages: write
+      security-events: write
     strategy:
       fail-fast: false
       matrix:
         service: ${{ fromJSON(needs.changes.outputs.images) }}
     env:
       PUBLIER: ${{ github.event_name == 'push' }}
+      TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-buildx-action@v3
@@ -166,7 +406,96 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Construction de l'image (publiée sur GHCR seulement sur un push)
+      - name: Construction locale de l'image à scanner (non publiée)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.service }}
+          file: ./${{ matrix.service }}/Dockerfile
+          load: true
+          push: false
+          tags: sec04/${{ matrix.service }}:scan
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+      - name: Date du jour (clé du cache Trivy)
+        id: jour
+        run: echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+      - name: Restauration du cache de la base Trivy (db et java-db)
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/trivy/cache
+          key: trivy-${{ matrix.service == 'frontend' && 'os' || 'java' }}-${{ steps.jour.outputs.date }}
+          restore-keys: trivy-${{ matrix.service == 'frontend' && 'os' || 'java' }}-
+      - name: Scan Trivy de l'image (CRITICAL corrigeables)
+        id: trivy
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/trivy/cache" "$RUNNER_TEMP/trivy/out"
+          docker save "sec04/$SERVICE:scan" -o "$RUNNER_TEMP/trivy/out/image.tar"
+          trivy() {
+            docker run --rm -u "$(id -u):$(id -g)" \
+              -v "$RUNNER_TEMP/trivy/cache":/cache \
+              -v "$RUNNER_TEMP/trivy/out":/out \
+              "$TRIVY_IMAGE" --cache-dir /cache "$@"
+          }
+          # Code 0 : aucune CRITICAL corrigeable ; code 2 : CRITICAL trouvées ; tout autre code : panne de l'outil.
+          set +e
+          trivy image --input /out/image.tar --scanners vuln --severity CRITICAL --ignore-unfixed \
+            --timeout 15m --no-progress --exit-code 2 --format json -o /out/trivy.json
+          code=$?
+          set -e
+          rm -f "$RUNNER_TEMP/trivy/out/image.tar"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if { [ "$code" != 0 ] && [ "$code" != 2 ]; } || [ ! -s "$RUNNER_TEMP/trivy/out/trivy.json" ]; then
+            echo "::error title=Trivy en panne (${SERVICE})::Le scan n'a pas pu s'exécuter (code ${code}). Ce n'est pas un résultat de vulnérabilité : relancer le job ou lire le journal ci-dessus."
+            exit 1
+          fi
+          trivy convert --format sarif -o /out/trivy.sarif /out/trivy.json
+          trivy convert --format table /out/trivy.json
+          {
+            echo "### Trivy : ${SERVICE} (CRITICAL corrigeables)"
+            echo
+            if [ "$code" = 0 ]; then
+              echo "Aucune vulnérabilité CRITICAL corrigeable."
+            else
+              echo "| CVE | Paquet | Installée | Corrigée | Cible |"
+              echo "|---|---|---|---|---|"
+              jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? | "| \(.VulnerabilityID) | \(.PkgName) | \(.InstalledVersion) | \(.FixedVersion) | \($t) |"' \
+                "$RUNNER_TEMP/trivy/out/trivy.json"
+            fi
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Sauvegarde du cache de la base Trivy (même si le scan a échoué)
+        if: always()
+        uses: actions/cache/save@v5
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/trivy/cache
+          key: trivy-${{ matrix.service == 'frontend' && 'os' || 'java' }}-${{ steps.jour.outputs.date }}
+      - name: Publier le rapport SARIF Trivy
+        if: always() && github.event.pull_request.head.repo.fork != true
+        uses: github/codeql-action/upload-sarif@v4
+        continue-on-error: true
+        with:
+          sarif_file: ${{ runner.temp }}/trivy/out/trivy.sarif
+          category: trivy-${{ matrix.service }}
+      - name: Décision Trivy (blocage si TRIVY_BLOQUANT = true)
+        if: steps.trivy.outputs.code == '2'
+        env:
+          SERVICE: ${{ matrix.service }}
+          BLOQUANT: ${{ vars.TRIVY_BLOQUANT }}
+        run: |
+          if [ "$BLOQUANT" = "true" ]; then
+            echo "::error title=Vulnérabilités CRITICAL (${SERVICE})::Image non publiée : corriger les CRITICAL listées dans le résumé du job (procédure : docs/SECURITE.md)."
+            exit 1
+          fi
+          echo "::warning title=Trivy en mode non bloquant (${SERVICE})::CRITICAL corrigeables présentes, publication autorisée car TRIVY_BLOQUANT n'est pas à true."
+          echo "**Mode non bloquant** : TRIVY_BLOQUANT n'est pas à \`true\`, l'image est publiée malgré les CRITICAL ci-dessus." >> "$GITHUB_STEP_SUMMARY"
+      - name: Construction finale de l'image (publiée sur GHCR seulement sur un push)
+        if: env.PUBLIER == 'true'
         uses: docker/build-push-action@v6
         with:
           context: ./${{ matrix.service }}
@@ -179,10 +508,44 @@ jobs:
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.service }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  package-e2e:
+    needs: [changes, frontend]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.frontend == 'true' }}
+    name: package (e2e)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PUBLIER: ${{ github.event_name == 'push' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - if: env.PUBLIER == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Construction de l'image des tests E2E (publiée sur GHCR seulement sur un push)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile.e2e
+          push: ${{ env.PUBLIER == 'true' }}
+          tags: |
+            ghcr.io/dwadispo-devops/e2e:${{ github.sha }}
+            ghcr.io/dwadispo-devops/e2e:${{ github.ref_name == 'main' && 'latest' || 'develop' }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=e2e
+          cache-to: type=gha,mode=max,scope=e2e
 
   deploy:
-    needs: [package]
+    needs: [package, package-e2e]
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && vars.STAGING_DEPLOY_ENABLED == 'true'
     name: deploy (staging)
     runs-on: ubuntu-latest
@@ -211,7 +574,7 @@ jobs:
         env:
           VERSION: ${{ github.sha }}
         run: |
-          sed -i "s/newTag: .*/newTag: $VERSION/" staging/kustomization.yaml
+          sed -i "s/newTag: .*/newTag: $VERSION/" overlays/staging/kustomization.yaml
           if git diff --quiet; then echo "Version déjà promue : $VERSION"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -222,7 +585,7 @@ jobs:
   resultat:
     name: CI (résultat)
     if: always()
-    needs: [changes, backend, frontend, secrets, package, deploy]
+    needs: [changes, backend, frontend, secrets, sca-maven, sca-npm, package, package-e2e, deploy]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

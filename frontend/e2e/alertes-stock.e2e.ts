@@ -4,6 +4,20 @@ import { emailUnique, inscrirePatient } from './outils';
 // Position simulée (centre de Marrakech) et géolocalisation autorisée
 test.use({ geolocation: { latitude: 31.6295, longitude: -7.9811 }, permissions: ['geolocation'] });
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(({ latitude, longitude }) => {
+    const position = { coords: { latitude, longitude, accuracy: 10, altitude: null, altitudeAccuracy: null, heading: null, speed: null }, timestamp: Date.now() };
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: (succes: PositionCallback) => succes(position as unknown as GeolocationPosition),
+        watchPosition: (succes: PositionCallback) => { succes(position as unknown as GeolocationPosition); return 0; },
+        clearWatch: () => undefined,
+      },
+    });
+  }, { latitude: 31.6295, longitude: -7.9811 });
+});
+
 test('US22 : un patient crée puis supprime une alerte de retour en stock', async ({ page }) => {
   await inscrirePatient(page, emailUnique());
   await page.goto('/alertes');

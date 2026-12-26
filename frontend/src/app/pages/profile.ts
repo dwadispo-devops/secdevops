@@ -169,7 +169,7 @@ export class ProfilePage implements OnInit {
       next: () => {
         this.clearSession();
         this.sending.set(false);
-        this.router.navigate(['/connexion'], { queryParams: { motDePasse: 'modifie' } });
+        void this.router.navigate(['/connexion'], { queryParams: { motDePasse: 'modifie' } });
       },
       error: (e: HttpErrorResponse) => {
         this.error.set(this.message(e));
@@ -194,7 +194,7 @@ export class ProfilePage implements OnInit {
       next: () => {
         this.clearSession();
         this.sending.set(false);
-        this.router.navigate(['/'], { queryParams: { compte: 'supprime' } });
+        void this.router.navigate(['/'], { queryParams: { compte: 'supprime' } });
       },
       error: (e: HttpErrorResponse) => {
         this.error.set(this.message(e));

@@ -375,6 +375,12 @@ class ReservationRetraitIntegrationTest {
 
         verify(prescriptionClient, times(1)).purgeImage(patient, prescriptionId);
         assertThat(statutEtaitRetireeLorsDeLAppel.get()).isTrue();
+
+        Integer completed = jdbc.queryForObject("""
+            SELECT count(*) FROM reservation_image_purge_outbox
+            WHERE reservation_id = ? AND completed_at IS NOT NULL
+            """, Integer.class, resId);
+        assertThat(completed).isEqualTo(1);
     }
 
     @Test
@@ -411,6 +417,12 @@ class ReservationRetraitIntegrationTest {
         // En base, le statut est quand même bien RETIREE (échec non bloquant)
         String statutEnBase = jdbc.queryForObject("SELECT status FROM reservations WHERE id = ?", String.class, resId);
         assertThat(statutEnBase).isEqualTo("RETIREE");
+
+        Integer pending = jdbc.queryForObject("""
+            SELECT count(*) FROM reservation_image_purge_outbox
+            WHERE reservation_id = ? AND completed_at IS NULL AND attempts = 1
+            """, Integer.class, resId);
+        assertThat(pending).isEqualTo(1);
     }
 
     @Test

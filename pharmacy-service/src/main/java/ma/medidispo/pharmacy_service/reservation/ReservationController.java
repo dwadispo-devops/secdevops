@@ -67,8 +67,12 @@ public class ReservationController {
         if (prescriptionId.isPresent()) {
             try {
                 prescriptionClient.purgeImage(validated.patientId(), prescriptionId.get());
+                repository.markImagePurgeCompleted(validated.id());
             } catch (Exception ex) {
-                log.warn("Échec de la purge de l'image pour la réservation {} : {}", id, ex.getClass().getSimpleName());
+                repository.recordImagePurgeFailure(
+                    validated.id(), ex.getClass().getSimpleName());
+                log.warn("Échec de la purge de l'image pour la réservation {} : {}",
+                    id, ex.getClass().getSimpleName());
                 imageSupprimee = false;
             }
         }
