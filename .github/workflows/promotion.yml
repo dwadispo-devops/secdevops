@@ -1,0 +1,101 @@
+name: Promotion production
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promotion-production
+  cancel-in-progress: false
+
+env:
+  REGISTRE: ghcr.io/dwadispo-devops
+  SERVICES: eureka-server api-gateway auth-service pharmacy-service medication-service prescription-service frontend
+
+jobs:
+  barrieres:
+    name: barrières de qualité
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      checks: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Le tag doit pointer sur main
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          echo "Le commit ${GITHUB_SHA::7} appartient à main"
+      - name: Le CI du commit doit être vert
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 40); do
+            R=$(gh api -X GET "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/check-runs" -f check_name="CI (résultat)" --jq '[.check_runs[] | select(.status == "completed")][0].conclusion // ""')
+            if [ "$R" = "success" ]; then echo "CI (résultat) : vert"; exit 0; fi
+            if [ -n "$R" ]; then echo "CI (résultat) : $R"; exit 1; fi
+            echo "CI en cours, nouvelle vérification dans 30 s"
+            sleep 30
+          done
+          echo "CI non terminé après 20 min"
+          exit 1
+      - name: Les images testées doivent exister
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for s in $SERVICES; do
+            docker buildx imagetools inspect "$REGISTRE/$s:$GITHUB_SHA" > /dev/null
+            echo "$s:${GITHUB_SHA::7} présente"
+          done
+
+  promouvoir:
+    name: mise en production
+    needs: barrieres
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: http://dwadispo.192.168.169.128.nip.io
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Étiqueter les images testées avec la version
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for s in $SERVICES; do
+            docker buildx imagetools create -t "$REGISTRE/$s:$VERSION" "$REGISTRE/$s:$GITHUB_SHA"
+            echo "$s : ${GITHUB_SHA::7} -> $VERSION"
+          done
+      - id: jeton
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.STAGING_APP_ID }}
+          private-key: ${{ secrets.STAGING_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: secdevops-deploiement
+      - uses: actions/checkout@v5
+        with:
+          repository: dwadispo-devops/secdevops-deploiement
+          token: ${{ steps.jeton.outputs.token }}
+          path: deploiement
+      - name: Promotion de la version dans le dépôt GitOps
+        working-directory: deploiement
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          sed -i "s/newTag: .*/newTag: $VERSION/" overlays/prod/kustomization.yaml
+          if git diff --quiet; then echo "Version déjà promue : $VERSION"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "prod : secdevops $VERSION (${GITHUB_SHA::7})"
+          git push origin HEAD:main
+          echo "### Production : $VERSION (${GITHUB_SHA::7}) promue, Argo CD la déploie" >> "$GITHUB_STEP_SUMMARY"
