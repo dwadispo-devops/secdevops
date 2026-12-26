@@ -574,7 +574,7 @@ jobs:
         env:
           VERSION: ${{ github.sha }}
         run: |
-          sed -i "s/newTag: .*/newTag: $VERSION/" staging/kustomization.yaml
+          sed -i "s/newTag: .*/newTag: $VERSION/" overlays/staging/kustomization.yaml
           if git diff --quiet; then echo "Version déjà promue : $VERSION"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
