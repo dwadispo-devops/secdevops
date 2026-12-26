@@ -1,0 +1,9 @@
+FROM mcr.microsoft.com/playwright:v1.66.0-noble
+WORKDIR /home/pwuser/tests
+RUN chown pwuser:pwuser /home/pwuser/tests
+USER pwuser
+RUN npm init -y >/dev/null && npm install --no-audit --no-fund --save-exact @playwright/test@1.66.0
+COPY --chown=pwuser:pwuser playwright.config.ts ./
+COPY --chown=pwuser:pwuser e2e ./e2e
+ENV CI=true
+CMD ["npx", "playwright", "test", "--reporter=list"]

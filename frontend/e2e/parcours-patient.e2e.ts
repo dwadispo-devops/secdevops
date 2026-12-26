@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { connecter, emailUnique, inscrirePatient, jeton } from './outils';
+import { connecter, emailUnique, inscrirePatient, jeton, verifierConnecte } from './outils';
 
 test.describe('Parcours patient', () => {
   test("l'accueil s'affiche avec le menu des visiteurs", async ({ page }) => {
@@ -18,13 +18,13 @@ test.describe('Parcours patient', () => {
     const email = emailUnique();
     await inscrirePatient(page, email);
     expect(await jeton(page)).toBeTruthy();
-    await expect(page.getByRole('link', { name: 'Mon profil' })).toBeVisible();
+    await verifierConnecte(page);
 
     // On ferme la session, puis on se reconnecte avec le même compte
     await page.evaluate(() => sessionStorage.clear());
     await connecter(page, email);
     await expect.poll(() => jeton(page)).toBeTruthy();
-    await expect(page.getByRole('link', { name: 'Mon profil' })).toBeVisible();
+    await verifierConnecte(page);
   });
 
   test('un mauvais mot de passe est refusé', async ({ page }) => {
